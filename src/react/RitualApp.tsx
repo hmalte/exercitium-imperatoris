@@ -419,10 +419,13 @@ export function RitualApp({
   // cardio step instead); narrow to RotationSlot before filtering so the
   // compile-time types of ExerciseFile.rotationSlots still check out.
   const menuExercises = useMemo(() => {
-    // Freestyle has no prescribed day, so the whole library IS the menu.
-    // loadAllExercises already sorts by order then id, so planned lifts
-    // surface first and the retired ones follow.
-    if (mode === "freestyle") return allExercises;
+    // Freestyle has no prescribed day, so there is no top menu — the
+    // deficit picker below takes its place. Handing over the whole library
+    // sorted by a rotation order that does not apply was a list, not a
+    // suggestion; the picker at least answers "what do I owe".
+    // "Other exercise" still reaches every lift for a session that wants
+    // something specific.
+    if (mode === "freestyle") return [];
     if (slot === "cardio") return [];
     const strengthSlot: RotationSlot = slot;
     return allExercises.filter((e) => e.rotationSlots.includes(strengthSlot));
@@ -1048,6 +1051,12 @@ export function RitualApp({
   }
 
   // step === "logging"
+  //
+  // Hoisted because the JSX below branches on this and uses it again inside
+  // each arm. Compared inline, TypeScript narrows `mode` in the false arm
+  // and flags the nested checks as impossible comparisons.
+  const isFreestyle = mode === "freestyle";
+
   return (
     <div className="exercitium-ritual">
       <StepBackBar label={backLabel} hint={backHint} onBack={goBack} />
@@ -1056,27 +1065,93 @@ export function RitualApp({
       ) : (
         <SlotBanner slot={slot} position={rotationPosition} />
       )}
-      <ExerciseMenu
-        exercises={menuExercises}
-        library={allExercises}
-        onPick={addExercise}
-        picked={new Set(workingExercises.map((w) => w.exerciseId))}
-      />
+{/* Order differs by mode. On a normal day the prescribed anchor leads
+          and the suggestions fill what is left. In freestyle there is no
+          anchor, so the suggestions ARE the session and come first —
+          leading with "Other exercise" would put the escape hatch above
+          the very thing freestyle was opened to get. */}
+      {isFreestyle ? (
+        <>
+{/* Muscle groups ranked by volume debt.
+              
+              On a normal day this sits under the barbell anchor and fills the
+              accessory slots. In freestyle it IS the session: there is no
+              prescribed lift, so the whole workout is chosen here.
 
-      {/* Accessories. The day's barbell anchor is above; what follows is
-          chosen by volume debt rather than prescribed. Suppressed in
-          freestyle (the whole library is already the menu) and during a
-          deload. */}
-      {mode !== "freestyle" && !inDeload && (
-        <AccessoryPicker
-          deficits={deficits}
-          library={allExercises}
-          slots={accessorySlots}
-          onAddSlot={() => setAccessorySlots((n) => n + 1)}
-          onPick={addExercise}
-          picked={new Set(workingExercises.map((w) => w.exerciseId))}
-          chosenCount={workingExercises.length}
-        />
+              Hidden during a deload on the default path — a wall of debts
+              during the week the plan told you to rest is nagging. Freestyle is
+              the exception: pressing it during a deload is the user explicitly
+              choosing to train, so answering the question they asked is not
+              nagging, and suppressing it would leave the screen with no menu
+              at all. */}
+          {(isFreestyle || !inDeload) && (
+            <AccessoryPicker
+              deficits={deficits}
+              library={allExercises}
+              slots={accessorySlots}
+              onAddSlot={() => setAccessorySlots((n) => n + 1)}
+              onPick={addExercise}
+              picked={new Set(workingExercises.map((w) => w.exerciseId))}
+              // Freestyle has no anchor, so every pick is a slot. On a normal
+              // day the first exercise is the day's compound and does not
+              // count against the accessory count.
+              filled={
+                isFreestyle
+                  ? workingExercises.length
+                  : Math.max(0, workingExercises.length - 1)
+              }
+              freestyle={isFreestyle}
+            />
+          )}
+          <ExerciseMenu
+            exercises={menuExercises}
+            library={allExercises}
+            onPick={addExercise}
+            picked={new Set(workingExercises.map((w) => w.exerciseId))}
+            freestyle={isFreestyle}
+          />
+        </>
+      ) : (
+        <>
+          <ExerciseMenu
+            exercises={menuExercises}
+            library={allExercises}
+            onPick={addExercise}
+            picked={new Set(workingExercises.map((w) => w.exerciseId))}
+            freestyle={isFreestyle}
+          />
+          {/* Muscle groups ranked by volume debt.
+              
+              On a normal day this sits under the barbell anchor and fills the
+              accessory slots. In freestyle it IS the session: there is no
+              prescribed lift, so the whole workout is chosen here.
+
+              Hidden during a deload on the default path — a wall of debts
+              during the week the plan told you to rest is nagging. Freestyle is
+              the exception: pressing it during a deload is the user explicitly
+              choosing to train, so answering the question they asked is not
+              nagging, and suppressing it would leave the screen with no menu
+              at all. */}
+          {(isFreestyle || !inDeload) && (
+            <AccessoryPicker
+              deficits={deficits}
+              library={allExercises}
+              slots={accessorySlots}
+              onAddSlot={() => setAccessorySlots((n) => n + 1)}
+              onPick={addExercise}
+              picked={new Set(workingExercises.map((w) => w.exerciseId))}
+              // Freestyle has no anchor, so every pick is a slot. On a normal
+              // day the first exercise is the day's compound and does not
+              // count against the accessory count.
+              filled={
+                isFreestyle
+                  ? workingExercises.length
+                  : Math.max(0, workingExercises.length - 1)
+              }
+              freestyle={isFreestyle}
+            />
+          )}
+        </>
       )}
       {workingExercises.map((w) => (
         <SetLogger
@@ -1866,6 +1941,7 @@ function ExerciseMenu({
   library,
   onPick,
   picked,
+  freestyle,
 }: {
   /** The planned lifts for today's slot, in prescribed order. */
   exercises: ExerciseFile[];
@@ -1873,6 +1949,9 @@ function ExerciseMenu({
   library: ExerciseFile[];
   onPick: (ex: ExerciseFile) => void;
   picked: Set<string>;
+  /** Freestyle has no prescribed list by design, so an empty menu is the
+   *  expected state rather than a misconfigured slot. */
+  freestyle: boolean;
 }) {
   // "Other exercise" is collapsed by default. Opening it reveals the whole
   // library behind a search box — the plan is the default path, and anything
@@ -1893,10 +1972,12 @@ function ExerciseMenu({
   return (
     <>
       {exercises.length === 0 ? (
-        <p className="exercitium-subtitle">
-          No exercises assigned to this slot yet. Add some to exercises/ in the
-          vault, or pick one below.
-        </p>
+        freestyle ? null : (
+          <p className="exercitium-subtitle">
+            No exercises assigned to this slot yet. Add some to exercises/ in
+            the vault, or pick one below.
+          </p>
+        )
       ) : (
         <div className="exercitium-menu">
           {exercises.map((ex) => {
@@ -1986,7 +2067,8 @@ function AccessoryPicker({
   onAddSlot,
   onPick,
   picked,
-  chosenCount,
+  filled,
+  freestyle,
 }: {
   deficits: GroupDeficit[];
   library: ExerciseFile[];
@@ -1995,8 +2077,11 @@ function AccessoryPicker({
   onAddSlot: () => void;
   onPick: (ex: ExerciseFile) => void;
   picked: Set<string>;
-  /** Exercises already added this session, anchor included. */
-  chosenCount: number;
+  /** Accessory slots already filled. */
+  filled: number;
+  /** Freestyle session: no anchor above, so this picker is the whole menu
+   *  and the wording changes to match. */
+  freestyle: boolean;
 }) {
   const [openGroup, setOpenGroup] = useState<MuscleGroup | null>(null);
 
@@ -2008,21 +2093,18 @@ function AccessoryPicker({
   if (behind.length === 0) {
     return (
       <p className="exercitium-subtitle">
-        Every muscle group is at or above MAV for the week. Add what you like.
+        Every muscle group is at or above MAV for the week. Add what you like
+        from Other exercise.
       </p>
     );
   }
-
-  // The anchor counts as one of the session's exercises, so accessories
-  // filled is everything beyond it.
-  const filled = Math.max(0, chosenCount - 1);
 
   return (
     <div className="exercitium-deficit">
       <div className="exercitium-deficit-head">
         <span>What the flesh lacks</span>
         <span className="exercitium-deficit-count">
-          {filled}/{slots} accessories
+          {filled}/{slots} {freestyle ? "chosen" : "accessories"}
         </span>
       </div>
 
@@ -2093,7 +2175,7 @@ function AccessoryPicker({
           className="exercitium-other-toggle"
           onClick={onAddSlot}
         >
-          + one more accessory
+          {freestyle ? "+ one more lift" : "+ one more accessory"}
         </button>
       )}
     </div>
