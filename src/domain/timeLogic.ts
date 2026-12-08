@@ -299,6 +299,19 @@ export function weeksOfTrainingSinceLastDeload(
   sessions: Session[],
   loas: LoA[],
   today: ISODate,
+  /**
+   * Explicit start of the current training block, if the user has declared
+   * one. Wins whenever it is later than the derived start.
+   *
+   * Without this the counter has exactly two possible origins: the day
+   * after the last deload, or the first session ever. So a user who wanted
+   * to start a fresh block without having taken a deload had only one way
+   * to say so — flag a week as a deload — which falsifies the log and, if
+   * that week contains real training, drops those days out of the streak
+   * and distorts every volume window that crosses them. Declaring a block
+   * start says the same thing without lying about what happened.
+   */
+  blockStart: ISODate | null = null,
 ): number {
   const cardioRanges = deriveCardioWeekRanges(sessions);
   let counterStart: ISODate;
@@ -312,6 +325,13 @@ export function weeksOfTrainingSinceLastDeload(
     counterStart = sessions.map((s) => s.date).sort()[0];
   } else {
     return 0;
+  }
+
+  // A declared block start supersedes anything earlier. Taking the later of
+  // the two means a deload observed AFTER the declaration still resets the
+  // counter normally — the declaration is a floor, not an override.
+  if (blockStart !== null && blockStart > counterStart) {
+    counterStart = blockStart;
   }
 
   if (counterStart > today) return 0;
@@ -333,8 +353,9 @@ export function isCardioWeekDue(
   sessions: Session[],
   loas: LoA[],
   today: ISODate,
+  blockStart: ISODate | null = null,
 ): boolean {
-  return weeksOfTrainingSinceLastDeload(sessions, loas, today) >= 6;
+  return weeksOfTrainingSinceLastDeload(sessions, loas, today, blockStart) >= 6;
 }
 
 // -----------------------------------------------------------------------------

@@ -340,6 +340,43 @@ describe("weeksOfTrainingSinceLastDeload", () => {
     const loas = [{ start: "2026-03-10", end: "2026-04-09" }];
     expect(weeksOfTrainingSinceLastDeload(sessions, loas, "2026-04-19")).toBe(2);
   });
+
+  // A declared block start exists so the counter can be reset without
+  // falsifying session files as rest days.
+  it("counts from a declared block start instead of the last deload", () => {
+    const sessions = [cardio("2026-03-01"), sess("2026-03-20", 0)];
+    // Without the declaration the counter runs from 03-08 (6 weeks by 04-19).
+    expect(weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19")).toBe(6);
+    // Declared 04-13: 04-13..04-19 inclusive = 7 days = 1 week.
+    expect(
+      weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19", "2026-04-13"),
+    ).toBe(1);
+  });
+
+  it("reads 0 weeks on the day a block is declared", () => {
+    const sessions = [sess("2026-03-01", 0)];
+    expect(
+      weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19", "2026-04-19"),
+    ).toBe(0);
+  });
+
+  // The declaration is a floor, not an override: a deload observed after it
+  // must still reset the counter the ordinary way.
+  it("lets a later real deload supersede the declared block start", () => {
+    const sessions = [sess("2026-03-01", 0), cardio("2026-04-10")];
+    // Deload range 04-10..04-16, so the counter starts 04-17: 3 days = 0 weeks.
+    expect(
+      weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19", "2026-04-01"),
+    ).toBe(0);
+  });
+
+  it("ignores a block start that predates the last deload", () => {
+    const sessions = [cardio("2026-03-01")];
+    // Counter still runs from 03-08 — 43 days to 04-19 = 6 weeks.
+    expect(
+      weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19", "2026-01-01"),
+    ).toBe(6);
+  });
 });
 
 describe("isCardioWeekDue", () => {
@@ -352,6 +389,13 @@ describe("isCardioWeekDue", () => {
     // Starting 03-09, today 04-19 = 42 days = 6 weeks.
     const sessions = [sess("2026-03-09", 0)];
     expect(isCardioWeekDue(sessions, [], "2026-04-19")).toBe(true);
+  });
+  it("is false again once a new block is declared", () => {
+    const sessions = [sess("2026-03-09", 0)];
+    expect(isCardioWeekDue(sessions, [], "2026-04-19")).toBe(true);
+    expect(isCardioWeekDue(sessions, [], "2026-04-19", "2026-04-19")).toBe(
+      false,
+    );
   });
 });
 

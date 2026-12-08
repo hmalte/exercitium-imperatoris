@@ -97,6 +97,7 @@ export class ExercitiumSettingsTab extends PluginSettingTab {
     this.renderIncrementsSection(containerEl);
     this.renderLoASection(containerEl);
     this.renderPlanSection(containerEl);
+    this.renderBlockSection(containerEl);
     this.renderCardioWeekSection(containerEl);
     this.renderReseedSection(containerEl);
     this.renderRegenerateBasesSection(containerEl);
@@ -292,6 +293,55 @@ export class ExercitiumSettingsTab extends PluginSettingTab {
         }
       });
     });
+  }
+
+  // ---------------------------------------------------------------------
+  // Training block
+  // ---------------------------------------------------------------------
+
+  // The deload counter normally starts the day after the last Cardio Week.
+  // That is the right default, but it leaves no way to say "forget the past,
+  // the block starts now" without falsifying a week of session files as rest.
+  // A declared block start is a floor on the counter: purely a settings value,
+  // it touches no logs, and a real deload observed later still resets things
+  // the usual way.
+  private renderBlockSection(root: HTMLElement): void {
+    root.createEl("h3", { text: "Training Block" });
+    const current = this.plugin.settings.blockStart;
+    root.createEl("p", {
+      text: current
+        ? `Current block declared to have begun ${current}. The six-week deload counter measures training days from that date, ignoring anything earlier.`
+        : "No block start declared. The six-week deload counter runs from the day after your last Cardio Week.",
+      cls: "setting-item-description",
+    });
+
+    new Setting(root).addButton((btn) =>
+      btn
+        .setButtonText("Begin a new block today")
+        .setCta()
+        .onClick(async () => {
+          const today = new Date().toISOString().slice(0, 10);
+          await this.plugin.setBlockStart(today);
+          new Notice(
+            `New block begun ${today}. Deload counter reset to 0 of 6 weeks.`,
+            8000,
+          );
+          this.display();
+        }),
+    );
+
+    if (current !== null) {
+      new Setting(root).addButton((btn) =>
+        btn.setButtonText("Clear declared block start").onClick(async () => {
+          await this.plugin.setBlockStart(null);
+          new Notice(
+            "Block start cleared. The counter again runs from your last Cardio Week.",
+            6000,
+          );
+          this.display();
+        }),
+      );
+    }
   }
 
   // ---------------------------------------------------------------------

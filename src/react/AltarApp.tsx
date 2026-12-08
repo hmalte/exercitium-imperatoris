@@ -67,6 +67,9 @@ export type AltarAppProps = {
    *  changes without a re-mount. Slots include "cardio" when a preset
    *  bakes a fixed cardio day into the rotation (Sanguinary Split). */
   rotationOrder: RotationOrderSlot[];
+  /** Start of the current training block, or null. Floors the deload
+   *  counter so a fresh block can begin without faking a rest week. */
+  blockStart: string | null;
   /** Called when the user taps "Use heretical measures" to toggle between
    *  kg and lb. The AltarView implementation persists the new value to
    *  the plugin's saved settings so other views see it next time they open. */
@@ -110,6 +113,7 @@ export function AltarApp({
   today,
   displayUnit: initialDisplayUnit,
   rotationOrder,
+  blockStart,
   onDisplayUnitChange,
   onBeginRitual,
   onBeginCardio,
@@ -296,8 +300,9 @@ export function AltarApp({
       tlSessions,
       tlLoas,
       today,
+      blockStart,
     );
-    const cardioDue = isCardioWeekDue(tlSessions, tlLoas, today);
+    const cardioDue = isCardioWeekDue(tlSessions, tlLoas, today, blockStart);
 
     // Is today "paused"? True if inside any user LoA, or inside a derived
     // cardio-week range. Both are handled by isInLeaveOfAbsence if we hand it
@@ -350,7 +355,7 @@ export function AltarApp({
       cleanseCount,
       weekSessions,
     };
-  }, [state, today, rotationOrder]);
+  }, [state, today, rotationOrder, blockStart]);
 
   // "Skip this rotation" — acknowledges a missed day without pretending
   // we trained. Writes a session file for today with rotationPosition set

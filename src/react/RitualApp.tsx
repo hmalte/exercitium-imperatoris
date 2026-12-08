@@ -112,6 +112,9 @@ export type RitualAppProps = {
    *  suggestNext so a 5 kg machine stack doesn't get a 2.5 kg microplate
    *  suggestion, and vice versa. */
   incrementsKg: Record<Equipment, number>;
+  /** Start of the current training block, or null. Floors the deload
+   *  counter, so the respite prompt respects a freshly declared block. */
+  blockStart: string | null;
   /** How the Ritual was entered.
    *
    *  "auto"        — normal: draft recovery, then cardio-week check, then the
@@ -199,6 +202,7 @@ export function RitualApp({
   displayUnit,
   rotationOrder,
   incrementsKg,
+  blockStart,
   mode = "auto",
   reloadNonce,
   onComplete,
@@ -353,6 +357,7 @@ export function RitualApp({
           tlSessions,
           loasForTimeLogic(loas),
           today,
+          blockStart,
         );
         // Already INSIDE a deload week, as opposed to merely due for one.
         // isCardioWeekDue goes false the moment a deload starts (the counter
@@ -380,7 +385,7 @@ export function RitualApp({
     return () => {
       cancelled = true;
     };
-  }, [adapter, today, mode]);
+  }, [adapter, today, mode, blockStart]);
 
   // Refresh just the exercise library when the leaf regains focus.
   //
