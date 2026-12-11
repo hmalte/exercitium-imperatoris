@@ -140,3 +140,64 @@ describe("suggestNext", () => {
     expect(result.weightKg).toBe(105);
   });
 });
+
+// ---------------------------------------------------------------------------
+// holdLoad — arbitrary-load lifts
+// ---------------------------------------------------------------------------
+//
+// There is no sensible increment for a numbered machine stack, so reps
+// carry the progression and the setting is repeated as-is.
+
+describe("suggestNext with holdLoad", () => {
+  it("adds a rep instead of load once the rep ceiling is reached", () => {
+    const sessions = [
+      makeSession("2026-12-20", "leg_press_scale", [
+        { reps: 8, weightKg: 12, highEffort: false },
+      ]),
+    ];
+    const held = suggestNext("leg_press_scale", sessions, {
+      incrementKg: 2.5,
+      holdLoad: true,
+    });
+    expect(held.weightKg).toBe(12);
+    expect(held.reps).toBe(9);
+  });
+
+  it("would have bumped the load without the flag", () => {
+    const sessions = [
+      makeSession("2026-12-20", "leg_press_scale", [
+        { reps: 8, weightKg: 12, highEffort: false },
+      ]),
+    ];
+    const unheld = suggestNext("leg_press_scale", sessions, {
+      incrementKg: 2.5,
+    });
+    expect(unheld.weightKg).toBe(14.5);
+  });
+
+  it("still just adds a rep when the ceiling is not reached", () => {
+    const sessions = [
+      makeSession("2026-12-20", "leg_press_scale", [
+        { reps: 6, weightKg: 12, highEffort: false },
+      ]),
+    ];
+    const s = suggestNext("leg_press_scale", sessions, { holdLoad: true });
+    expect(s).toMatchObject({ reps: 7, weightKg: 12 });
+  });
+
+  // The twin has its own id, so the real lift's prefill is not touched by a
+  // month of logging levels. This is the reason for the twins existing.
+  it("does not let the twin's history reach the kg lift", () => {
+    const sessions = [
+      makeSession("2026-11-01", "leg_press", [
+        { reps: 8, weightKg: 150, highEffort: false },
+      ]),
+      makeSession("2026-12-20", "leg_press_scale", [
+        { reps: 8, weightKg: 12, highEffort: false },
+      ]),
+    ];
+    expect(suggestNext("leg_press", sessions, { incrementKg: 2.5 }).weightKg).toBe(
+      152.5,
+    );
+  });
+});

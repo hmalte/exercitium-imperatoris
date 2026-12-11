@@ -41,6 +41,7 @@ const sampleExercise: ExerciseFile = {
   equipment: "barbell",
   progression: "double",
   bodyweight: false,
+  arbitraryLoad: false,
   notes: "",
 };
 

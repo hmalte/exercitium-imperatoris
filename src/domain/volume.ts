@@ -15,6 +15,8 @@
 //     • reps×effectiveWeight tonnage to A and B, 0.5× that to C
 //
 // Effective weight:
+//   • Arbitrary-load exercises (a numbered machine stack rather than a
+//     weight): 0. The sets and reps still count; only the kg figure does.
 //   • Regular exercises: whatever the user logged in weightKg.
 //   • Bodyweight exercises (weightKg = 0 AND exercise.bodyweight = true):
 //     use the user's most recently recorded bodyweight at or before the
@@ -96,9 +98,16 @@ export function computeMuscleStats(
         // For bodyweight exercises the logged weight is usually 0 ("I did
         // pullups"). Substitute the user's bodyweight. If the user DID log
         // added weight (e.g. 10kg dip belt), add it on top.
-        const effectiveWeight = ex.bodyweight
-          ? (currentBodyweightKg ?? 0) + set.weightKg
-          : set.weightKg;
+        // An arbitrary-load lift logs a machine selector reading, not
+        // kilograms. Multiplying it by reps and adding it to a kg total
+        // would mix two different quantities into one number, so the
+        // tonnage contribution is withheld entirely. The sets and reps
+        // below are real and still count in full.
+        const effectiveWeight = ex.arbitraryLoad
+          ? 0
+          : ex.bodyweight
+            ? (currentBodyweightKg ?? 0) + set.weightKg
+            : set.weightKg;
         const tonnage = effectiveWeight * set.reps;
 
         for (const m of ex.primaryMuscles) {

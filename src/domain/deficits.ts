@@ -164,9 +164,16 @@ export function rankGroupDeficits(
 export function remediesFor(
   group: MuscleGroup,
   exercises: ExerciseFile[],
+  /** Offer arbitrary-load twins as well. False by default: they exist for
+   *  one gym, and a remedy list is the wrong place to carry a dozen lifts
+   *  that cannot be loaded anywhere else. The library stays searchable
+   *  under "Other exercise" either way. */
+  includeArbitraryLoad = false,
 ): ExerciseFile[] {
-  return exercises.filter((e) =>
-    e.primaryMuscles.some((m) => MUSCLE_TO_GROUP[m] === group),
+  return exercises.filter(
+    (e) =>
+      (includeArbitraryLoad || !e.arbitraryLoad) &&
+      e.primaryMuscles.some((m) => MUSCLE_TO_GROUP[m] === group),
   );
 }
 

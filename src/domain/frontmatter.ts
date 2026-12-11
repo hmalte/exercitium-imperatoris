@@ -222,6 +222,8 @@ export function parseExerciseFile(raw: string): ExerciseFile {
     equipment: str(data.equipment, "barbell") as Equipment,
     progression: str(data.progression, "double") as Progression,
     bodyweight: bool(data.bodyweight),
+    // Postdates the schema too: a file without it is an ordinary kg lift.
+    arbitraryLoad: bool(data.arbitrary_load),
     notes: body,
   };
 }
@@ -238,6 +240,7 @@ export function serializeExerciseFile(ex: ExerciseFile): string {
     equipment: ex.equipment,
     progression: ex.progression,
     bodyweight: ex.bodyweight,
+    arbitrary_load: ex.arbitraryLoad,
   };
   return joinFrontmatter(data, ex.notes);
 }

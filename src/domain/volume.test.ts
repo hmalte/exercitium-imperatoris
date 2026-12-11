@@ -18,6 +18,7 @@ function exercise(
   primary: Muscle[],
   secondary: Muscle[],
   bodyweight = false,
+  arbitraryLoad = false,
 ): ExerciseFile {
   return {
     id,
@@ -30,6 +31,7 @@ function exercise(
     equipment: bodyweight ? "bodyweight" : "barbell",
     progression: "double",
     bodyweight,
+    arbitraryLoad,
     notes: "",
   };
 }
@@ -191,5 +193,62 @@ describe("lastRecordedBodyweight", () => {
       session("2026-04-12", "bench_press", [], null),
     ];
     expect(lastRecordedBodyweight(sessions, "2026-04-19")).toBe(72);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Arbitrary-load lifts
+// ---------------------------------------------------------------------------
+//
+// The whole point of the flag: the training is real, the kilograms are not.
+
+describe("computeMuscleStats with an arbitrary load", () => {
+  const scaleLift = exercise("leg_press_scale", ["quads"], ["glutes"], false, true);
+
+  it("counts the sets and reps in full", () => {
+    const sessions = [
+      session("2026-12-20", "leg_press_scale", [
+        { reps: 10, weightKg: 12, highEffort: false },
+        { reps: 10, weightKg: 12, highEffort: false },
+      ]),
+    ];
+    const rows = computeMuscleStats(sessions, [scaleLift], 7, "2026-12-20");
+    expect(muscleRow(rows, "quads").sets).toBe(2);
+    expect(muscleRow(rows, "quads").reps).toBe(20);
+    // Secondary credit is untouched by the flag — the user is emphatic
+    // about keeping it, and it is a set count, not a weight.
+    expect(muscleRow(rows, "glutes").sets).toBe(1);
+  });
+
+  it("contributes no tonnage, because 12 is not 12 kilograms", () => {
+    const sessions = [
+      session("2026-12-20", "leg_press_scale", [
+        { reps: 10, weightKg: 12, highEffort: false },
+      ]),
+    ];
+    const rows = computeMuscleStats(sessions, [scaleLift], 7, "2026-12-20");
+    expect(muscleRow(rows, "quads").tonnageKg).toBe(0);
+    expect(muscleRow(rows, "glutes").tonnageKg).toBe(0);
+  });
+
+  it("leaves an ordinary lift in the same window fully intact", () => {
+    const kgLift = exercise("leg_press", ["quads"], []);
+    const sessions = [
+      session("2026-12-19", "leg_press", [
+        { reps: 10, weightKg: 150, highEffort: false },
+      ]),
+      session("2026-12-20", "leg_press_scale", [
+        { reps: 10, weightKg: 12, highEffort: false },
+      ]),
+    ];
+    const rows = computeMuscleStats(
+      sessions,
+      [kgLift, scaleLift],
+      7,
+      "2026-12-20",
+    );
+    // Two sets of quad work, but only the real one carries kilograms.
+    expect(muscleRow(rows, "quads").sets).toBe(2);
+    expect(muscleRow(rows, "quads").tonnageKg).toBe(1500);
   });
 });

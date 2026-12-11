@@ -207,6 +207,7 @@ describe("Exercise file round-trip", () => {
       equipment: "barbell",
       progression: "double",
       bodyweight: false,
+      arbitraryLoad: false,
       notes: "Form cues: retract scapulae, touch lower chest.",
     };
     const raw = serializeExerciseFile(original);
@@ -226,6 +227,7 @@ describe("Exercise file round-trip", () => {
       equipment: "bodyweight",
       progression: "double",
       bodyweight: true,
+      arbitraryLoad: false,
       notes: "",
     };
     const raw = serializeExerciseFile(original);
@@ -269,5 +271,43 @@ describe("LoA file round-trip", () => {
     const raw = serializeLoAFile(original);
     const parsed = parseLoAFile(raw);
     expect(parsed).toEqual(original);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// arbitrary_load
+// ---------------------------------------------------------------------------
+
+describe("Exercise file — arbitrary_load", () => {
+  it("defaults to false for a file written before the field existed", () => {
+    const raw = [
+      "---",
+      "id: leg_press",
+      "display_name: Leg Press",
+      "primary_muscles:",
+      "  - quads",
+      "equipment: machine",
+      "---",
+      "",
+    ].join(String.fromCharCode(10));
+    expect(parseExerciseFile(raw).arbitraryLoad).toBe(false);
+  });
+
+  it("round-trips when set", () => {
+    const original: ExerciseFile = {
+      id: "leg_press_scale",
+      displayName: "Leg Press, Feet High (1-20)",
+      primaryMuscles: ["glutes", "quads"],
+      secondaryMuscles: ["hamstrings"],
+      rotationSlots: [],
+      order: DEFAULT_EXERCISE_ORDER,
+      targetSets: DEFAULT_TARGET_SETS,
+      equipment: "machine",
+      progression: "none",
+      bodyweight: false,
+      arbitraryLoad: true,
+      notes: "Numbered selector, not kilograms.",
+    };
+    expect(parseExerciseFile(serializeExerciseFile(original))).toEqual(original);
   });
 });

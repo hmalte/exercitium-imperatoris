@@ -63,6 +63,7 @@ function ex(
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   };
 }

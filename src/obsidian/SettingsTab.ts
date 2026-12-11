@@ -98,6 +98,7 @@ export class ExercitiumSettingsTab extends PluginSettingTab {
     this.renderLoASection(containerEl);
     this.renderPlanSection(containerEl);
     this.renderBlockSection(containerEl);
+    this.renderUnmarkedGymSection(containerEl);
     this.renderCardioWeekSection(containerEl);
     this.renderReseedSection(containerEl);
     this.renderRegenerateBasesSection(containerEl);
@@ -342,6 +343,34 @@ export class ExercitiumSettingsTab extends PluginSettingTab {
         }),
       );
     }
+  }
+
+  // ---------------------------------------------------------------------
+  // Unmarked machines
+  // ---------------------------------------------------------------------
+
+  // Some gyms number their machines 1-20 instead of labelling a weight.
+  // Each machine and cable lift therefore has an arbitrary-load twin whose
+  // sets count in full but whose load is kept out of tonnage and the 1RM
+  // curves. This toggle only decides whether those twins are offered in the
+  // deficit lists; it stores nothing and changes no logged set, so turning
+  // it off after a trip leaves the whole month intact.
+  private renderUnmarkedGymSection(root: HTMLElement): void {
+    root.createEl("h3", { text: "Unmarked Machines" });
+    root.createEl("p", {
+      text: "For a gym whose machines carry a numbered selector rather than a weight. Turning this on offers the (1-20) version of each machine and cable lift in the deficit lists; their sets count normally, but the number you type is treated as a machine setting, not kilograms, so it stays out of tonnage and the strength curves. The twins are always reachable under Other exercise regardless.",
+      cls: "setting-item-description",
+    });
+
+    new Setting(root)
+      .setName("Offer unmarked-scale lifts")
+      .addToggle((t) =>
+        t
+          .setValue(this.plugin.settings.unmarkedGym)
+          .onChange(async (value) => {
+            await this.plugin.setUnmarkedGym(value);
+          }),
+      );
   }
 
   // ---------------------------------------------------------------------

@@ -64,6 +64,11 @@ export type ExercitiumSettings = {
    *  without inventing a deload week to reset it, which would mark real
    *  training days as rest. */
   blockStart: string | null;
+  /** Training at a gym whose machines carry a numbered selector instead of
+   *  a weight. Purely a visibility switch: it makes the arbitrary-load
+   *  twins appear in the deficit remedy lists. It changes no stored data,
+   *  so flipping it back after a trip leaves every logged set in place. */
+  unmarkedGym: boolean;
   rotationPreset: RotationPresetId;
   rotationOrder: RotationOrderSlot[];
   incrementsKg: Record<Equipment, number>;
@@ -98,6 +103,7 @@ export const DEFAULT_INCREMENTS_KG: Record<Equipment, number> = {
 const DEFAULT_SETTINGS: ExercitiumSettings = {
   displayUnit: "kg",
   blockStart: null,
+  unmarkedGym: false,
   rotationPreset: DEFAULT_ROTATION_PRESET,
   rotationOrder: DEFAULT_ROTATION_ORDER,
   incrementsKg: DEFAULT_INCREMENTS_KG,
@@ -480,6 +486,12 @@ export default class ExercitiumPlugin extends Plugin {
    * updates synchronously so any leaf that re-mounts after this sees the
    * new unit; saveData persists it for the next plugin load.
    */
+  /** Show or hide the arbitrary-load twins in the remedy lists. */
+  async setUnmarkedGym(on: boolean): Promise<void> {
+    this.settings.unmarkedGym = on;
+    await this.saveData(this.settings);
+  }
+
   /** Declare the start of a training block; floors the deload counter. */
   async setBlockStart(date: string | null): Promise<void> {
     this.settings.blockStart = date;

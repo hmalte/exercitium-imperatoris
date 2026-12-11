@@ -65,6 +65,7 @@ export class RitualView extends ItemView {
       displayUnit: this.plugin.settings.displayUnit,
       rotationOrder: this.plugin.settings.rotationOrder,
       blockStart: this.plugin.settings.blockStart,
+      unmarkedGym: this.plugin.settings.unmarkedGym,
       incrementsKg: this.plugin.settings.incrementsKg,
       mode: this.mode,
       reloadNonce: this.nonce,

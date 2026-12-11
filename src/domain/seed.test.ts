@@ -407,3 +407,62 @@ describe("applyShippedPlan", () => {
     expect(await adapter.exists("exercises/tricep_pushdown.md")).toBe(true);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Arbitrary-load twins
+// ---------------------------------------------------------------------------
+
+describe("SEED_EXERCISES — arbitrary-load twins", () => {
+  const twins = SEED_EXERCISES.filter((e) => e.arbitraryLoad);
+  const loadable = SEED_EXERCISES.filter(
+    (e) => !e.arbitraryLoad && (e.equipment === "machine" || e.equipment === "cable"),
+  );
+
+  it("gives every machine and cable lift exactly one twin", () => {
+    expect(twins).toHaveLength(loadable.length);
+    for (const base of loadable) {
+      expect(twins.some((t) => t.id === base.id + "_scale")).toBe(true);
+    }
+  });
+
+  it("keeps ids unique across the whole library", () => {
+    const ids = SEED_EXERCISES.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("copies the muscle mapping, so set credit is identical", () => {
+    for (const base of loadable) {
+      const twin = twins.find((t) => t.id === base.id + "_scale")!;
+      expect(twin.primaryMuscles).toEqual(base.primaryMuscles);
+      expect(twin.secondaryMuscles).toEqual(base.secondaryMuscles);
+      expect(twin.targetSets).toBe(base.targetSets);
+    }
+  });
+
+  it("carries no rotation slot, so no twin can hijack a planned day", () => {
+    for (const t of twins) {
+      expect(t.rotationSlots).toEqual([]);
+    }
+  });
+
+  it("marks no ordinary lift as arbitrary-load", () => {
+    const anchors = SEED_EXERCISES.filter((e) => e.rotationSlots.length > 0);
+    expect(anchors).toHaveLength(3);
+    for (const a of anchors) {
+      expect(a.arbitraryLoad).toBe(false);
+    }
+  });
+
+  it("survives the shipped-plan rewrite with the flag intact", async () => {
+    const adapter = new InMemoryVaultAdapter();
+    await seedVault(adapter);
+    await applyShippedPlan(adapter);
+    const fromVault = await loadAllExercises(adapter);
+    const twin = fromVault.find((e) => e.id === "leg_press_scale");
+    expect(twin).toBeDefined();
+    expect(twin!.arbitraryLoad).toBe(true);
+    expect(fromVault.find((e) => e.id === "leg_press")!.arbitraryLoad).toBe(
+      false,
+    );
+  });
+});

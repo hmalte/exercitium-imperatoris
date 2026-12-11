@@ -206,6 +206,20 @@ export type ExerciseFile = {
   equipment: Equipment;
   progression: Progression;
   bodyweight: boolean;
+  /** The logged load is an opaque machine setting -- a numbered selector
+   *  such as a 1-20 stack -- rather than a weight in kilograms.
+   *
+   *  Sets and reps on such a lift are real training and count everywhere
+   *  that counts them: muscle set totals, the MEV/MAV board, the streak.
+   *  Only the two figures that read the load AS KILOGRAMS withhold it:
+   *  tonnage and estimated 1RM. Mixing a stack reading into either would
+   *  not merely be imprecise, it would be a different quantity summed into
+   *  the same total, and the resulting strength history would be quietly
+   *  wrong rather than visibly missing.
+   *
+   *  It also means the load is stored exactly as typed, never converted
+   *  between kg and lb -- there is nothing to convert. */
+  arbitraryLoad: boolean;
   notes: string;
 };
 

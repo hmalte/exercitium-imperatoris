@@ -31,6 +31,7 @@ function ex(
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   };
 }
@@ -266,5 +267,41 @@ describe("agreement with the Sanctum", () => {
     const chest = board.find((d) => d.group === "chest")!;
     expect(chest.status).toBe("mev_mav");
     expect(suggestibleDeficits(board).map((d) => d.group)).toContain("chest");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// remediesFor and the arbitrary-load twins
+// ---------------------------------------------------------------------------
+
+describe("remediesFor with arbitrary-load lifts", () => {
+  const kgLift = ex("leg_press", ["quads"]);
+  const scaleLift: ExerciseFile = {
+    ...ex("leg_press_scale", ["quads"]),
+    arbitraryLoad: true,
+  };
+
+  it("hides the twins by default", () => {
+    expect(remediesFor("quads", [kgLift, scaleLift]).map((e) => e.id)).toEqual([
+      "leg_press",
+    ]);
+  });
+
+  it("offers both when the unmarked gym is declared", () => {
+    expect(
+      remediesFor("quads", [kgLift, scaleLift], true).map((e) => e.id),
+    ).toEqual(["leg_press", "leg_press_scale"]);
+  });
+
+  it("still filters by muscle group when twins are included", () => {
+    const chestScale: ExerciseFile = {
+      ...ex("machine_chest_press_scale", ["chest"]),
+      arbitraryLoad: true,
+    };
+    expect(
+      remediesFor("quads", [kgLift, scaleLift, chestScale], true).map(
+        (e) => e.id,
+      ),
+    ).toEqual(["leg_press", "leg_press_scale"]);
   });
 });

@@ -53,6 +53,7 @@ function exercise(
     equipment: overrides.equipment ?? "barbell",
     progression: overrides.progression ?? "double",
     bodyweight: overrides.bodyweight ?? false,
+    arbitraryLoad: overrides.arbitraryLoad ?? false,
     notes: overrides.notes ?? "",
   };
 }
@@ -407,5 +408,56 @@ describe("streakRibbon", () => {
     const loas = [loa("2026-04-17", "2026-04-19")];
     const ribbon = streakRibbon(sessions, loas, "2026-04-19", 3);
     expect(ribbon.map((d) => d.state)).toEqual(["loa", "loa", "loa"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Arbitrary-load lifts and the 1RM curves
+// ---------------------------------------------------------------------------
+
+describe("oneRepMaxSeriesByLift with an arbitrary load", () => {
+  it("omits the lift entirely rather than plotting a stack reading", () => {
+    const scaleLift = exercise({ id: "leg_press_scale", arbitraryLoad: true });
+    const sessions = [
+      session({
+        date: "2026-12-20",
+        exercises: [
+          {
+            name: "leg_press_scale",
+            sets: [{ reps: 10, weightKg: 12, highEffort: false }],
+          },
+        ],
+      }),
+    ];
+    expect(oneRepMaxSeriesByLift(sessions, [scaleLift])).toEqual([]);
+  });
+
+  it("keeps the kg twin's own curve unbroken", () => {
+    const kgLift = exercise({ id: "leg_press" });
+    const scaleLift = exercise({ id: "leg_press_scale", arbitraryLoad: true });
+    const sessions = [
+      session({
+        date: "2026-12-19",
+        exercises: [
+          {
+            name: "leg_press",
+            sets: [{ reps: 5, weightKg: 150, highEffort: false }],
+          },
+        ],
+      }),
+      session({
+        date: "2026-12-20",
+        exercises: [
+          {
+            name: "leg_press_scale",
+            sets: [{ reps: 10, weightKg: 12, highEffort: false }],
+          },
+        ],
+      }),
+    ];
+    const series = oneRepMaxSeriesByLift(sessions, [kgLift, scaleLift]);
+    expect(series.map((s) => s.exerciseId)).toEqual(["leg_press"]);
+    // One point, no 12-kg cliff appended after it.
+    expect(series[0].points).toHaveLength(1);
   });
 });

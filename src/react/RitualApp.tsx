@@ -115,6 +115,9 @@ export type RitualAppProps = {
   /** Start of the current training block, or null. Floors the deload
    *  counter, so the respite prompt respects a freshly declared block. */
   blockStart: string | null;
+  /** Training at a gym whose machines carry a numbered selector instead of
+   *  a weight: the arbitrary-load twins join the deficit remedy lists. */
+  unmarkedGym: boolean;
   /** How the Ritual was entered.
    *
    *  "auto"        — normal: draft recovery, then cardio-week check, then the
@@ -203,6 +206,7 @@ export function RitualApp({
   rotationOrder,
   incrementsKg,
   blockStart,
+  unmarkedGym,
   mode = "auto",
   reloadNonce,
   onComplete,
@@ -1093,6 +1097,7 @@ export function RitualApp({
             <AccessoryPicker
               deficits={deficits}
               library={allExercises}
+              unmarkedGym={unmarkedGym}
               slots={accessorySlots}
               onAddSlot={() => setAccessorySlots((n) => n + 1)}
               onPick={addExercise}
@@ -1141,6 +1146,7 @@ export function RitualApp({
             <AccessoryPicker
               deficits={deficits}
               library={allExercises}
+              unmarkedGym={unmarkedGym}
               slots={accessorySlots}
               onAddSlot={() => setAccessorySlots((n) => n + 1)}
               onPick={addExercise}
@@ -1158,35 +1164,40 @@ export function RitualApp({
           )}
         </>
       )}
-      {workingExercises.map((w) => (
-        <SetLogger
-          key={w.exerciseId}
-          exercise={w}
-          displayUnit={displayUnit}
-          // Looked up rather than carried on WorkingExercise so the
-          // autosaved draft shape stays unchanged — a draft restored from
-          // before this field existed still picks up the current target.
-          targetSets={
-            allExercises.find((e) => e.id === w.exerciseId)?.targetSets ??
-            DEFAULT_TARGET_SETS
-          }
-          suggestion={suggestNext(w.exerciseId, sessions, {
-            // Look up this exercise's equipment so we pick the right
-            // per-equipment increment from Settings. Bodyweight exercises
-            // ignore increment (suggestNext adds reps instead of weight),
-            // so the exact number we pass in that branch doesn't matter.
-            incrementKg:
-              incrementsKg[
-                allExercises.find((e) => e.id === w.exerciseId)?.equipment ??
-                  "barbell"
-              ],
-          })}
-          historicalBestEpley={bestEpleyForExercise(sessions, w.exerciseId)}
-          onAddSet={(set) => addSet(w.exerciseId, set)}
-          onDeleteSet={(i) => deleteSet(w.exerciseId, i)}
-          onToggleClosed={() => toggleClosed(w.exerciseId)}
-        />
-      ))}
+      {workingExercises.map((w) => {
+        // Looked up rather than carried on WorkingExercise so the autosaved
+        // draft shape stays unchanged — a draft restored from before any of
+        // these fields existed still picks up the current definition.
+        const def = allExercises.find((e) => e.id === w.exerciseId);
+        const arbitraryLoad = def?.arbitraryLoad ?? false;
+        return (
+          <SetLogger
+            key={w.exerciseId}
+            exercise={w}
+            displayUnit={displayUnit}
+            arbitraryLoad={arbitraryLoad}
+            targetSets={def?.targetSets ?? DEFAULT_TARGET_SETS}
+            suggestion={suggestNext(w.exerciseId, sessions, {
+              // Look up this exercise's equipment so we pick the right
+              // per-equipment increment from Settings. Bodyweight exercises
+              // ignore increment (suggestNext adds reps instead of weight),
+              // so the exact number we pass in that branch doesn't matter.
+              incrementKg: incrementsKg[def?.equipment ?? "barbell"],
+              // No increment exists for a numbered machine stack, so the
+              // suggestion repeats the setting and progresses by reps.
+              holdLoad: arbitraryLoad,
+            })}
+            // An Epley figure over stack readings is not a 1RM, so there is
+            // no baseline and the PR banner stays out of it.
+            historicalBestEpley={
+              arbitraryLoad ? 0 : bestEpleyForExercise(sessions, w.exerciseId)
+            }
+            onAddSet={(set) => addSet(w.exerciseId, set)}
+            onDeleteSet={(i) => deleteSet(w.exerciseId, i)}
+            onToggleClosed={() => toggleClosed(w.exerciseId)}
+          />
+        );
+      })}
       <button
         className="exercitium-end-btn"
         disabled={workingExercises.length === 0}
@@ -2068,6 +2079,7 @@ function ExerciseMenu({
 function AccessoryPicker({
   deficits,
   library,
+  unmarkedGym,
   slots,
   onAddSlot,
   onPick,
@@ -2077,6 +2089,8 @@ function AccessoryPicker({
 }: {
   deficits: GroupDeficit[];
   library: ExerciseFile[];
+  /** Offer the arbitrary-load twins alongside the ordinary lifts. */
+  unmarkedGym: boolean;
   /** Accessory slots on offer. Starts at three. */
   slots: number;
   onAddSlot: () => void;
@@ -2115,7 +2129,9 @@ function AccessoryPicker({
 
       {behind.map((d) => {
         const open = openGroup === d.group;
-        const remedies = open ? remediesFor(d.group, library) : [];
+        const remedies = open
+          ? remediesFor(d.group, library, unmarkedGym)
+          : [];
         return (
           <div key={d.group}>
             <button
@@ -2200,6 +2216,7 @@ function prettyGroup(group: MuscleGroup): string {
 function SetLogger({
   exercise,
   displayUnit,
+  arbitraryLoad,
   targetSets,
   suggestion,
   historicalBestEpley,
@@ -2209,6 +2226,10 @@ function SetLogger({
 }: {
   exercise: WorkingExercise;
   displayUnit: DisplayUnit;
+  /** This lift's load is a numbered machine setting, not a weight. The
+   *  figure is then stored and shown exactly as typed: converting a stack
+   *  reading between kg and lb would corrupt it, since it is neither. */
+  arbitraryLoad: boolean;
   /** Sets the plan prescribes. Shown as an "n/target" counter beside the
    *  exercise name. Advisory only — nothing stops the user logging more. */
   targetSets: number;
@@ -2232,9 +2253,15 @@ function SetLogger({
   // display unit. Local state takes over once they start typing. Sticky
   // weight across sets works because we only clear reps on submit.
   const [reps, setReps] = useState(String(suggestion.reps));
-  const [weight, setWeight] = useState(
-    exercise.bodyweight ? "" : formatWeightInput(suggestion.weightKg, displayUnit),
-  );
+  const [weight, setWeight] = useState(() => {
+    if (exercise.bodyweight) return "";
+    if (arbitraryLoad) {
+      // Raw, unconverted. 0 means "never logged", and a prefilled 0 would
+      // read as a real setting, so leave the box empty instead.
+      return suggestion.weightKg > 0 ? String(suggestion.weightKg) : "";
+    }
+    return formatWeightInput(suggestion.weightKg, displayUnit);
+  });
 
   // Running best Epley for this exercise, seeded with the historical PR and
   // updated whenever a set in THIS session beats it. Compared against each
@@ -2256,16 +2283,30 @@ function SetLogger({
     // Parse the weight input from the user's display unit into kg. For
     // bodyweight exercises we still store a weight field so the shape
     // stays uniform — default to 0 when the user leaves it blank.
-    const kg = parseInputWeight(weight, displayUnit) ?? 0;
-    onAddSet({ reps: r, weightKg: kg, highEffort });
+    //
+    // An arbitrary load skips the unit conversion entirely: the number on
+    // the machine is the number stored. Running "12" through a lb→kg
+    // conversion would file it as 5.44 and the setting would be lost.
+    const load = arbitraryLoad
+      ? (() => {
+          const v = parseFloat(weight);
+          return Number.isFinite(v) && v >= 0 ? v : 0;
+        })()
+      : (parseInputWeight(weight, displayUnit) ?? 0);
+    onAddSet({ reps: r, weightKg: load, highEffort });
     setHighEffort(false);
 
     // PR detection: only for weighted lifts (bodyweight Epley is always 0
     // or noise), and only once there's a real baseline to beat. Epley is
     // computed on the just-logged set; if it beats the running best we
     // raise the bar and show the banner.
-    if (!exercise.bodyweight && kg > 0 && historicalBestEpley > 0) {
-      const e = epleyOneRepMax(kg, r);
+    if (
+      !exercise.bodyweight &&
+      !arbitraryLoad &&
+      load > 0 &&
+      historicalBestEpley > 0
+    ) {
+      const e = epleyOneRepMax(load, r);
       if (e > runningBestEpley) {
         setRunningBestEpley(e);
         setPrBanner({ e1rm: e });
@@ -2331,7 +2372,9 @@ function SetLogger({
             .map((s) =>
               exercise.bodyweight && s.weightKg === 0
                 ? `${s.reps}×BW`
-                : `${s.reps}×${formatWeight(s.weightKg, displayUnit).replace(" ", "")}`,
+                : arbitraryLoad
+                  ? `${s.reps}×lvl${s.weightKg}`
+                  : `${s.reps}×${formatWeight(s.weightKg, displayUnit).replace(" ", "")}`,
             )
             .join(", ")}
         </p>
@@ -2344,7 +2387,9 @@ function SetLogger({
               {s.reps} reps
               {exercise.bodyweight && s.weightKg === 0
                 ? " · bodyweight"
-                : ` · ${formatWeight(s.weightKg, displayUnit)}`}
+                : arbitraryLoad
+                  ? ` · level ${s.weightKg}`
+                  : ` · ${formatWeight(s.weightKg, displayUnit)}`}
               {s.highEffort && (
                 <span className="exercitium-set-effort"> · high effort</span>
               )}{" "}
@@ -2384,7 +2429,7 @@ function SetLogger({
             <input
               type="number"
               inputMode="decimal"
-              placeholder={unitLabel(displayUnit)}
+              placeholder={arbitraryLoad ? "level" : unitLabel(displayUnit)}
               value={weight}
               onChange={(e) => setWeight(e.target.value)}
               className="exercitium-input exercitium-input-narrow"

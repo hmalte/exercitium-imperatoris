@@ -251,7 +251,11 @@ export function oneRepMaxSeriesByLift(
   for (const sess of sorted) {
     for (const sessEx of sess.exercises) {
       const ex = exById.get(sessEx.name);
-      if (!ex || ex.bodyweight) continue;
+      // Arbitrary-load lifts are excluded for the same reason bodyweight
+      // ones are: Epley over a stack selector reading is not a 1RM in
+      // kilograms, and plotting it on a kg axis would read as a collapse
+      // in strength where none happened.
+      if (!ex || ex.bodyweight || ex.arbitraryLoad) continue;
       let best = 0;
       for (const set of sessEx.sets) {
         const e = epleyOneRepMax(set.weightKg, set.reps);

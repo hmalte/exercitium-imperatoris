@@ -66,6 +66,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -79,6 +80,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -95,6 +97,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "bodyweight",
     progression: "double",
     bodyweight: true,
+    arbitraryLoad: false,
     // Assisted: log the weight field as assistance if the machine shows it,
     // or leave it at 0 and let reps carry the progression.
     notes: "Assisted.",
@@ -110,6 +113,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -123,6 +127,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "cable",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -136,6 +141,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "Curl and extension paired — log the combined set.",
   },
 
@@ -156,6 +162,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "linear",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -184,6 +191,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     // waiting for the rep range to top out.
     progression: "linear",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -197,6 +205,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "cable",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -210,6 +219,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -223,6 +233,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "bodyweight",
     progression: "double",
     bodyweight: true,
+    arbitraryLoad: false,
     notes: "Assisted.",
   },
   {
@@ -236,6 +247,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "cable",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -249,6 +261,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "cable",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -268,6 +281,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "machine",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -281,6 +295,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "cable",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -294,6 +309,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
 
@@ -309,6 +325,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "linear",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -322,6 +339,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "machine",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "Feet high on the platform.",
   },
   {
@@ -335,6 +353,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "machine",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -348,6 +367,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "machine",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
 
@@ -362,6 +382,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "bodyweight",
     progression: "double",
     bodyweight: true,
+    arbitraryLoad: false,
     notes: "",
   },
 
@@ -378,6 +399,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "machine",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -393,6 +415,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "cable",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
 
@@ -407,6 +430,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "bodyweight",
     progression: "double",
     bodyweight: true,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -420,6 +444,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "machine",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -433,6 +458,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -446,6 +472,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "Hold a dumbbell; log the load, not bodyweight.",
   },
   {
@@ -459,6 +486,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "machine",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -472,6 +500,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "cable",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -485,6 +514,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "machine",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   // ----------------------------------------------------- Off-plan: no slot
@@ -503,6 +533,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -516,6 +547,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -529,6 +561,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -542,6 +575,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -555,6 +589,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -568,6 +603,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -581,6 +617,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -594,6 +631,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -607,6 +645,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -620,6 +659,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
 
@@ -639,6 +679,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -652,6 +693,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -665,6 +707,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "bodyweight",
     progression: "double",
     bodyweight: true,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -678,6 +721,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -691,6 +735,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "cable",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -707,6 +752,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "bodyweight",
     progression: "double",
     bodyweight: true,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -720,6 +766,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -733,6 +780,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "barbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -746,6 +794,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "dumbbell",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -759,6 +808,7 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "machine",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
   },
   {
@@ -772,6 +822,288 @@ export const SEED_EXERCISES: ExerciseFile[] = [
     equipment: "machine",
     progression: "double",
     bodyweight: false,
+    arbitraryLoad: false,
     notes: "",
+  },
+
+  // -------------------------------------------------------------------------
+  // Arbitrary-load twins
+  // -------------------------------------------------------------------------
+  //
+  // Some gyms label their machines with a numbered selector -- 1 to 20 --
+  // instead of a weight. The number is real and worth recording, but it is
+  // not kilograms, and logging it on the ordinary entry would do two kinds
+  // of damage: it would put stack readings into a kg tonnage total and a kg
+  // 1RM curve, and it would leave the next-session prefill for the real
+  // lift remembering "12" instead of the weight actually used.
+  //
+  // So each machine and cable lift gets a twin: same muscles, same set
+  // target, its own id, and arbitraryLoad set. The kg lift keeps an honest
+  // gap in its history for however long the trip lasts; the twin carries the
+  // sets, which is what the volume board and the streak are counting.
+  //
+  // They are hidden from the deficit remedy lists unless the "unmarked
+  // machines" setting is on, and always reachable under "Other exercise".
+  {
+    id: "tricep_pushdown_scale",
+    displayName: "Tricep Pushdown (1-20)",
+    primaryMuscles: ["triceps"],
+    secondaryMuscles: [],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "cable",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "seated_row_scale",
+    displayName: "Seated Cable Row (1-20)",
+    primaryMuscles: ["back"],
+    secondaryMuscles: ["lats", "biceps", "rear_delts"],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "cable",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "lat_pulldown_scale",
+    displayName: "Lat Pulldown (1-20)",
+    primaryMuscles: ["lats"],
+    secondaryMuscles: ["back", "biceps"],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "cable",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "face_pull_scale",
+    displayName: "Face Pull (1-20)",
+    primaryMuscles: ["rear_delts"],
+    secondaryMuscles: ["back"],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "cable",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "reverse_pec_deck_scale",
+    displayName: "Reverse Pec Deck (1-20)",
+    // Split out of face_pull. They were one entry on the reasoning that
+    // pooled history beats two near-identical lifts — which was wrong: the
+    // loads are nowhere near each other (face pulls logged at 45-60 lb, the
+    // pec deck at 100-135), so a single entry made the progression read as
+    // one lift tripling overnight. Same muscle, different machine, different
+    // numbers; they need separate histories to be legible.
+    primaryMuscles: ["rear_delts"],
+    secondaryMuscles: ["back"],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "machine",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "cable_curl_scale",
+    displayName: "Bicep Curl, Cable (1-20)",
+    primaryMuscles: ["biceps"],
+    secondaryMuscles: ["forearms"],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "cable",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "leg_press_scale",
+    displayName: "Leg Press, Feet High (1-20)",
+    primaryMuscles: ["glutes", "quads"],
+    secondaryMuscles: ["hamstrings"],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "machine",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "leg_curl_scale",
+    displayName: "Leg Curl (1-20)",
+    primaryMuscles: ["hamstrings"],
+    secondaryMuscles: [],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "machine",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "leg_extension_scale",
+    displayName: "Leg Extension (1-20)",
+    primaryMuscles: ["quads"],
+    secondaryMuscles: [],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "machine",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "pec_fly_machine_scale",
+    displayName: "Pec Fly Machine (1-20)",
+    // Distinct from the existing cable_fly: fixed path, seated, and it
+    // isolates harder because the machine takes the stabilising work.
+    primaryMuscles: ["chest"],
+    secondaryMuscles: ["front_delts"],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "machine",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "cable_lateral_raise_scale",
+    displayName: "Cable Lateral Raise (1-20)",
+    // Constant tension through the whole arc, unlike the dumbbell version
+    // where the bottom third is nearly free.
+    primaryMuscles: ["side_delts"],
+    secondaryMuscles: [],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "cable",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "reverse_hyper_scale",
+    displayName: "Reverse Hyperextension (1-20)",
+    primaryMuscles: ["lower_back"],
+    secondaryMuscles: ["glutes"],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "machine",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "machine_lateral_raise_scale",
+    displayName: "Machine Lateral Raise (1-20)",
+    primaryMuscles: ["side_delts"],
+    secondaryMuscles: [],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "machine",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "cable_rear_delt_fly_scale",
+    displayName: "Cable Rear Delt Fly (1-20)",
+    primaryMuscles: ["rear_delts"],
+    secondaryMuscles: ["back"],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "cable",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "machine_chest_press_scale",
+    displayName: "Machine Chest Press (1-20)",
+    primaryMuscles: ["chest"],
+    secondaryMuscles: ["front_delts", "triceps"],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "machine",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "cable_fly_scale",
+    displayName: "Cable Fly (1-20)",
+    primaryMuscles: ["chest"],
+    secondaryMuscles: ["front_delts"],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "cable",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "standing_calf_raise_scale",
+    displayName: "Standing Calf Raise (1-20)",
+    primaryMuscles: ["calves"],
+    secondaryMuscles: [],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "machine",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
+  },
+  {
+    id: "seated_calf_raise_scale",
+    displayName: "Seated Calf Raise (1-20)",
+    primaryMuscles: ["calves"],
+    secondaryMuscles: [],
+    rotationSlots: [],
+    order: DEFAULT_EXERCISE_ORDER,
+    targetSets: SETS_4,
+    equipment: "machine",
+    progression: "none",
+    bodyweight: false,
+    arbitraryLoad: true,
+    notes: "Logged on the gym's own 1-20 selector, not in kilograms. Type the number on the machine.",
   },
 ];

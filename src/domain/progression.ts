@@ -9,6 +9,9 @@
 //   - Otherwise: suggest (same weight, last_top_reps + 1).
 //   - For bodyweight lifts (last weight = 0): we can't add weight, so we
 //     just keep adding reps past the ceiling.
+//   - With holdLoad set (arbitrary-load lifts), same thing: the load is a
+//     machine setting there is no sensible increment for, so reps carry the
+//     progression and the setting is simply repeated.
 //
 // "Top set" = first logged set of the session. Double progression typically
 // tracks each set independently, but for a one-line UI suggestion using the
@@ -40,6 +43,11 @@ export function suggestNext(
     incrementKg?: number;
     minReps?: number;
     maxReps?: number;
+    /** Never propose adding load -- progress by reps alone. Set for
+     *  arbitrary-load lifts, where "+2.5" over a numbered machine stack
+     *  means nothing, and the honest progression at a fixed setting is
+     *  another rep. */
+    holdLoad?: boolean;
   } = {},
 ): ProgressionSuggestion {
   const increment = opts.incrementKg ?? DEFAULT_INCREMENT_KG;
@@ -60,7 +68,7 @@ export function suggestNext(
 
   const topSet = prior.exercise.sets[0];
 
-  if (topSet.reps >= maxReps && topSet.weightKg > 0) {
+  if (topSet.reps >= maxReps && topSet.weightKg > 0 && !opts.holdLoad) {
     // Graduated the rep range on a weighted lift — add weight, reset reps.
     return {
       reps: minReps,
