@@ -52,9 +52,75 @@ describe("seedVault — first run", () => {
     expect(await loadVolumeLandmarks(adapter)).toEqual(DEFAULT_LANDMARKS);
   });
 
-  it("seeds exactly 25 pro-Emperor and 25 disavowal quotes", () => {
-    expect(SEED_PRO_EMPEROR_QUOTES).toHaveLength(25);
-    expect(SEED_DISAVOWAL_QUOTES).toHaveLength(25);
+  // The pools are curated by hand and grow, so these assert the invariants
+  // rather than a count. A count test just gets bumped to whatever the pool
+  // happens to be and never catches anything.
+  it("seeds non-trivial, deduplicated, disjoint quote pools", () => {
+    expect(SEED_PRO_EMPEROR_QUOTES.length).toBeGreaterThanOrEqual(25);
+    expect(SEED_DISAVOWAL_QUOTES.length).toBeGreaterThanOrEqual(25);
+
+    // No pool repeats itself — a duplicate halves the apparent variety on a
+    // surface whose entire job is to feel varied.
+    expect(new Set(SEED_PRO_EMPEROR_QUOTES).size).toBe(
+      SEED_PRO_EMPEROR_QUOTES.length,
+    );
+    expect(new Set(SEED_DISAVOWAL_QUOTES).size).toBe(
+      SEED_DISAVOWAL_QUOTES.length,
+    );
+
+    // And the two never overlap: the same line praising you in streak and
+    // condemning you out of it would read as a bug.
+    const disavowal = new Set(SEED_DISAVOWAL_QUOTES);
+    expect(
+      SEED_PRO_EMPEROR_QUOTES.filter((q) => disavowal.has(q)),
+    ).toEqual([]);
+  });
+
+  it("keeps every seeded quote short enough for the Altar blockquote", () => {
+    for (const q of [...SEED_PRO_EMPEROR_QUOTES, ...SEED_DISAVOWAL_QUOTES]) {
+      expect(q).toBe(q.trim());
+      expect(q.length).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it("seeds a usable pool for every companion trigger", () => {
+    const seen = new Set<string>();
+    for (const [trigger, pool] of Object.entries(SEED_COMPANION_QUOTES)) {
+      // An empty pool means the achievement fires and renders a blank card.
+      expect(pool.length, trigger).toBeGreaterThan(0);
+      for (const q of pool) {
+        expect(q.text).toBe(q.text.trim());
+        expect(q.text.length, q.text).toBeGreaterThan(0);
+        expect(q.character.length, q.text).toBeGreaterThan(0);
+        // Bracketed stage directions ("[Happy laughter.]") are transcription
+        // notes, not speech — they must never reach a card.
+        expect(q.text.startsWith("["), q.text).toBe(false);
+        // No line is reused, within a pool or across triggers: hearing the
+        // same bark for two different achievements reads as a bug.
+        expect(seen.has(q.text), q.text).toBe(false);
+        seen.add(q.text);
+      }
+    }
+  });
+
+  it("gives rare_companion exactly one reserved line per voice", () => {
+    const pool = SEED_COMPANION_QUOTES.rare_companion;
+    const characters = pool.map((q) => q.character);
+    // The rarest award should eventually be heard from everyone, so the pool
+    // is one line each rather than a random draw that can repeat a voice.
+    expect(new Set(characters).size).toBe(pool.length);
+  });
+
+  it("never puts a companion line in an Altar pool", () => {
+    const altar = new Set([
+      ...SEED_PRO_EMPEROR_QUOTES,
+      ...SEED_DISAVOWAL_QUOTES,
+    ]);
+    const clashes = Object.values(SEED_COMPANION_QUOTES)
+      .flat()
+      .filter((q) => altar.has(q.text))
+      .map((q) => q.text);
+    expect(clashes).toEqual([]);
   });
 });
 

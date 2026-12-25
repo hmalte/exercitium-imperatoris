@@ -38,10 +38,10 @@ import {
   type VolumeStatus,
 } from "../domain/landmarks";
 import {
-  MUSCLE_QUOTES,
+  SANCTUM_QUOTES,
   UNTRAINED_FALLBACK_QUOTE,
   mostWorkedMuscle,
-} from "../domain/muscleQuotes";
+} from "../domain/sanctumQuotes";
 import {
   trainingSpanDays,
 } from "../domain/timeLogic";
@@ -245,16 +245,16 @@ function SanctumAppInner({
   }, [rows, sortKey, sortDir]);
 
   // Pick the quote to display above the bodymap. Strategy:
-  //   1. Find the muscle with the most effective sets in the window.
-  //   2. Rotate through that muscle's 3 quotes by day — so the user sees a
+  //   1. Fall back to the untrained message if nothing has been trained.
+  //   2. Otherwise rotate through the pool by day — so the user sees a
   //      stable line across a single day, but a fresh one tomorrow.
-  //   3. Fall back to the untrained message if nothing has been trained.
+  //
+  // The pool is no longer keyed by most-worked muscle; see the note in
+  // sanctumQuotes.ts for why real quotes cannot be muscle-specific.
   const featuredQuote = useMemo(() => {
     if (!rows) return null;
-    const top = mostWorkedMuscle(rows);
-    if (!top) return UNTRAINED_FALLBACK_QUOTE;
-    const pool = MUSCLE_QUOTES[top];
-    return pool[dayIndex(today) % pool.length];
+    if (!mostWorkedMuscle(rows)) return UNTRAINED_FALLBACK_QUOTE;
+    return SANCTUM_QUOTES[dayIndex(today) % SANCTUM_QUOTES.length];
   }, [rows, today]);
 
   // -------------------------------------------------------------------------
