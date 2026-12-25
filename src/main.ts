@@ -58,12 +58,6 @@ import {
 //                     converts for the user if they've chosen pounds.
 export type ExercitiumSettings = {
   displayUnit: DisplayUnit;
-  /** Start of the current training block, ISO date, or null for none.
-   *  Floors the six-weekly deload counter — see
-   *  weeksOfTrainingSinceLastDeload. Lets the user begin a fresh block
-   *  without inventing a deload week to reset it, which would mark real
-   *  training days as rest. */
-  blockStart: string | null;
   /** Training at a gym whose machines carry a numbered selector instead of
    *  a weight. Purely a visibility switch: it makes the arbitrary-load
    *  twins appear in the deficit remedy lists. It changes no stored data,
@@ -102,7 +96,6 @@ export const DEFAULT_INCREMENTS_KG: Record<Equipment, number> = {
 
 const DEFAULT_SETTINGS: ExercitiumSettings = {
   displayUnit: "kg",
-  blockStart: null,
   unmarkedGym: false,
   rotationPreset: DEFAULT_ROTATION_PRESET,
   rotationOrder: DEFAULT_ROTATION_ORDER,
@@ -244,21 +237,6 @@ export default class ExercitiumPlugin extends Plugin {
       name: "Open the Codex Imperialis",
       callback: async () => {
         await this.activateCodex();
-      },
-    });
-
-    // Begin a new training block: reset the deload counter to zero from
-    // today, without touching a single session file.
-    this.addCommand({
-      id: "begin-new-block",
-      name: "Begin a new training block",
-      callback: async () => {
-        const today = new Date().toISOString().slice(0, 10);
-        await this.setBlockStart(today);
-        new Notice(
-          `New block begun ${today}. Deload counter reset to 0 of 6 weeks.`,
-          8000,
-        );
       },
     });
 
@@ -489,12 +467,6 @@ export default class ExercitiumPlugin extends Plugin {
   /** Show or hide the arbitrary-load twins in the remedy lists. */
   async setUnmarkedGym(on: boolean): Promise<void> {
     this.settings.unmarkedGym = on;
-    await this.saveData(this.settings);
-  }
-
-  /** Declare the start of a training block; floors the deload counter. */
-  async setBlockStart(date: string | null): Promise<void> {
-    this.settings.blockStart = date;
     await this.saveData(this.settings);
   }
 

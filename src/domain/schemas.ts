@@ -157,7 +157,6 @@ export type SessionFile = {
    *  from the whole library. The latter two carry a null rotationPosition,
    *  so neither advances the rotation. */
   rotationSlot: RotationSlot | "cardio" | "freestyle";
-  isCardioWeek: boolean;
   sleepHours: number | null;
   /** User's bodyweight on this session, in kg. Optional, rolls forward
    *  from the most recent recorded value so the user only has to enter it

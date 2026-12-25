@@ -67,7 +67,6 @@ export class AltarView extends ItemView {
       today,
       displayUnit: this.plugin.settings.displayUnit,
       rotationOrder: this.plugin.settings.rotationOrder,
-      blockStart: this.plugin.settings.blockStart,
       onDisplayUnitChange: async (unit: DisplayUnit) => {
         await this.plugin.setDisplayUnit(unit);
       },

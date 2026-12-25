@@ -46,7 +46,6 @@ function session(
     date,
     rotationPosition: 0,
     rotationSlot: "bench",
-    isCardioWeek: false,
     sleepHours: null,
     bodyweightKg,
     cardioMinutes: null,

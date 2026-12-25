@@ -41,10 +41,7 @@ import type { ExerciseFile, SessionFile } from "./schemas";
 import { MUSCLE_TO_GROUP, type MuscleGroup } from "./landmarks";
 import {
   addDays,
-  deriveCardioWeekRanges,
-  trainingSpanDays,
   type ISODate,
-  type Session,
 } from "./timeLogic";
 import type {
   CompanionQuote,
@@ -302,30 +299,24 @@ export function detectAchievements(args: {
 // ---------------------------------------------------------------------------
 
 /**
- * Start of a window holding the last `days` days the user could have
- * trained — deload days skipped.
+ * Start of the trailing `days`-day window ending today, inclusive.
  *
- * The streak and the volume engine already measured "available days" while
- * these counters measured raw calendar days, so during a deload the streak
- * protected the user and the weekly conditions quietly punished them for
- * the same week of prescribed rest. This gives all four one notion of a
- * week.
+ * This used to widen the window to skip prescribed-rest days, back when the
+ * programme scheduled a deload every sixth week. With no scheduled rest
+ * there is nothing to skip: every day in the window was a day the user
+ * could have trained, so the window is the plain calendar one again.
  *
- * Sessions logged ON a deload day still count: the window is a span of
- * calendar dates, and a cardio day inside it is a day you showed up.
+ * A Leave of Absence is deliberately NOT skipped here. An LoA is declared
+ * after the fact and often covers illness or travel; widening a weekly
+ * award window across one would hand out a card for a week that did not
+ * happen.
  */
 function availableWindowStart(
-  sessions: SessionFile[],
+  _sessions: SessionFile[],
   today: ISODate,
   days: number,
 ): ISODate {
-  const tl: Session[] = sessions.map((s) => ({
-    date: s.date,
-    isCardioWeek: s.isCardioWeek,
-    rotationPosition: s.rotationPosition,
-  }));
-  const span = trainingSpanDays(today, days, deriveCardioWeekRanges(tl));
-  return addDays(today, -(span - 1));
+  return addDays(today, -(days - 1));
 }
 
 function order(kind: AchievementKind): number {

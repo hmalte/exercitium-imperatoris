@@ -18,7 +18,6 @@ const sampleSession: SessionFile = {
   date: "2026-04-19",
   rotationPosition: 3,
   rotationSlot: "bench",
-  isCardioWeek: false,
   sleepHours: 7.5,
   bodyweightKg: 72,
   cardioMinutes: null,

@@ -15,13 +15,12 @@
 //    anyone trains for. So the gap measured here is distance to MAV, and a
 //    group only drops off the list once it reaches MAV.
 //
-// 2. DELOAD DAYS DO NOT COUNT AGAINST YOU.
-//    A cardio week is prescribed rest. Measuring a plain trailing 7 days
-//    through one would show every group collapsing toward zero and open the
-//    next session with fourteen screaming deficits — punishing the user for
-//    following the programme. The window here counts back seven TRAINING
-//    days, skipping any day inside a derived cardio-week range, so a deload
-//    freezes the picture rather than wrecking it.
+// 2. DECLARED TIME OFF DOES NOT COUNT AGAINST YOU.
+//    The window counts back seven days the user could have trained, so a
+//    declared Leave of Absence widens the span rather than showing every
+//    group collapse toward zero. Measuring a plain trailing seven days
+//    across one would open the next session with fourteen screaming
+//    deficits earned by being on holiday.
 //
 // 3. ONLY PRIMARY MOVERS QUALIFY AS A REMEDY.
 //    Volume accounting credits secondary muscles at half a set, which is
@@ -43,11 +42,9 @@ import {
 import { computeMuscleStats } from "./volume";
 import {
   addDays,
-  deriveCardioWeekRanges,
   trainingSpanDays,
   type ISODate,
   type LoA,
-  type Session,
 } from "./timeLogic";
 
 /** Training days measured. Seven, because MEV/MAV are weekly figures. */
@@ -111,14 +108,8 @@ export function rankGroupDeficits(
   today: ISODate,
   loas: LoA[] = [],
 ): GroupDeficit[] {
-  // Skip deload days when choosing the span — see note 2 above.
-  const tl: Session[] = sessions.map((s) => ({
-    date: s.date,
-    isCardioWeek: s.isCardioWeek,
-    rotationPosition: s.rotationPosition,
-  }));
-  const offRanges = [...loas, ...deriveCardioWeekRanges(tl)];
-  const spanDays = trainingSpanDays(today, DEFICIT_WINDOW_DAYS, offRanges);
+  // Skip declared time off when choosing the span — see note 2 above.
+  const spanDays = trainingSpanDays(today, DEFICIT_WINDOW_DAYS, loas);
   const stats = computeMuscleStats(sessions, exercises, spanDays, today);
 
   const setsByGroup = new Map<MuscleGroup, number>();
@@ -134,7 +125,7 @@ export function rankGroupDeficits(
   for (const [group, sets] of setsByGroup) {
     const marks = landmarks[group];
     if (!marks) continue;
-    // Divide by the TRAINING days, not the raw span, so a deload does not
+    // Divide by the AVAILABLE days, not the raw span, so declared leave does not
     // dilute the rate.
     const weekly = weeklyAverage(sets, DEFICIT_WINDOW_DAYS);
     out.push({
@@ -177,24 +168,6 @@ export function remediesFor(
   );
 }
 
-/**
- * Is today inside a deload? The picker hides itself when so — the deficits
- * are frozen rather than growing, and a board full of debts during the week
- * the programme told you to rest is just nagging.
- */
-export function isDeloadDay(
-  sessions: SessionFile[],
-  today: ISODate,
-): boolean {
-  const tl: Session[] = sessions.map((s) => ({
-    date: s.date,
-    isCardioWeek: s.isCardioWeek,
-    rotationPosition: s.rotationPosition,
-  }));
-  return deriveCardioWeekRanges(tl).some(
-    (r) => today >= r.start && today <= r.end,
-  );
-}
 
 /** Re-exported so callers do not need a second import for the window edge. */
 export { addDays };

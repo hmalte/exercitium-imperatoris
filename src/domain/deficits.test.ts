@@ -7,7 +7,6 @@ import { describe, it, expect } from "vitest";
 import {
   rankGroupDeficits,
   remediesFor,
-  isDeloadDay,
   suggestibleDeficits,
   SUGGESTION_EXCLUDED_GROUPS,
 } from "./deficits";
@@ -39,13 +38,12 @@ function ex(
 function session(
   date: string,
   exercises: SessionFile["exercises"],
-  isCardioWeek = false,
+  cardioOnly = false,
 ): SessionFile {
   return {
     date,
-    rotationPosition: isCardioWeek ? null : 0,
-    rotationSlot: isCardioWeek ? "cardio" : "bench",
-    isCardioWeek,
+    rotationPosition: cardioOnly ? null : 0,
+    rotationSlot: cardioOnly ? "cardio" : "bench",
     sleepHours: null,
     bodyweightKg: 80,
     cardioMinutes: null,
@@ -124,17 +122,16 @@ describe("rankGroupDeficits", () => {
     expect(board.find((d) => d.group === "triceps")!.weeklySets).toBe(4);
   });
 
-  // The deload rule. Without it, a week of prescribed rest would read as a
-  // week of failure and open the next session with every group screaming.
-  it("does not let a deload week inflate the deficits", () => {
+  // Declared time off must not inflate the deficits. The window counts
+  // back seven days the user could have trained, so a fortnight away reads
+  // as a gap rather than as a fortnight of failure that opens the next
+  // session with every group screaming.
+  it("does not let a Leave of Absence inflate the deficits", () => {
     const exercises = [ex("bench", ["chest"])];
     const trained = session("2026-11-02", [{ name: "bench", sets: sets(14) }]);
-    const deload = [
-      session("2026-11-04", [], true),
-      session("2026-11-06", [], true),
-    ];
+    const loas = [{ start: "2026-11-03", end: "2026-11-09" }];
 
-    // Measured on the day of the last real session: chest is at MAV.
+    // Measured on the day of the session: chest is at MAV.
     const before = rankGroupDeficits(
       [trained],
       exercises,
@@ -143,15 +140,27 @@ describe("rankGroupDeficits", () => {
     );
     expect(before.find((d) => d.group === "chest")!.toMav).toBe(0);
 
-    // A week later, through a deload, that session is still the most recent
-    // seven TRAINING days, so the figure holds.
+    // A week later, through the leave, that session is still inside the last
+    // seven available days, so the figure holds.
     const during = rankGroupDeficits(
-      [trained, ...deload],
+      [trained],
+      exercises,
+      DEFAULT_LANDMARKS,
+      "2026-11-09",
+      loas,
+    );
+    expect(during.find((d) => d.group === "chest")!.toMav).toBe(0);
+
+    // Without the leave declared, the same seven calendar days drop it.
+    const undeclared = rankGroupDeficits(
+      [trained],
       exercises,
       DEFAULT_LANDMARKS,
       "2026-11-09",
     );
-    expect(during.find((d) => d.group === "chest")!.toMav).toBe(0);
+    expect(
+      undeclared.find((d) => d.group === "chest")!.toMav,
+    ).toBeGreaterThan(0);
   });
 
   it("reports every group the landmarks know about, trained or not", () => {
@@ -178,15 +187,6 @@ describe("remediesFor", () => {
 
   it("returns nothing when the library cannot address a group", () => {
     expect(remediesFor("calves", [ex("bench", ["chest"])])).toEqual([]);
-  });
-});
-
-describe("isDeloadDay", () => {
-  it("is true inside a derived cardio week and false outside it", () => {
-    const sessions = [session("2026-11-02", [], true)];
-    expect(isDeloadDay(sessions, "2026-11-02")).toBe(true);
-    expect(isDeloadDay(sessions, "2026-11-08")).toBe(true);
-    expect(isDeloadDay(sessions, "2026-11-09")).toBe(false);
   });
 });
 

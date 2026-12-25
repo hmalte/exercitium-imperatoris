@@ -1,10 +1,10 @@
-// Pure domain logic for date math, streak tracking, deload counters, and rotation.
+// Pure domain logic for date math, streak tracking, and rotation.
 //
 // Why this file exists in isolation:
 //   Everything here is a pure function operating on plain data (no Obsidian
 //   APIs, no vault, no UI). That lets us unit-test the hardest rules of the
-//   app — "am I in a streak?", "when is cardio week due?", "which day of the
-//   split is next?" — without spinning up Obsidian. If these rules are wrong,
+//   app — "am I in a streak?", "which day of the split is next?" — without
+//   spinning up Obsidian. If these rules are wrong,
 //   every UI piece built on top is wrong, so we lock them down first.
 //
 // All dates are ISO 8601 calendar strings ("YYYY-MM-DD"). They sort
@@ -25,10 +25,8 @@ export type ISODate = string;
 export type Session = {
   /** Calendar date the session happened. */
   date: ISODate;
-  /** True if this session was logged during Cardio Week (the planned deload). */
-  isCardioWeek: boolean;
-  /** Position within the 5-day rotation (0-indexed). Null for cardio-week
-   *  sessions, which don't advance the rotation. */
+  /** Position within the rotation (0-indexed). Null for sessions that do
+   *  not advance it — standalone cardio and freestyle. */
   rotationPosition: number | null;
 };
 
@@ -80,47 +78,6 @@ export function isInLeaveOfAbsence(date: ISODate, loas: LoA[]): boolean {
 }
 
 // -----------------------------------------------------------------------------
-// Cardio Week handling
-// -----------------------------------------------------------------------------
-//
-// Cardio Week is the user's planned weekly deload. For STREAK purposes we
-// treat it as an "auto-LoA" — the whole 7-day span is skipped, so a light
-// cardio week doesn't break an otherwise-active streak (only 3 sessions that
-// week would normally fail the ≥4 threshold).
-//
-// A cardio-week RANGE is derived from sessions flagged `isCardioWeek: true`.
-// Consecutive cardio sessions (within 7 days of the first one) belong to the
-// same cardio week. The range spans [first_cardio_date, first_cardio_date + 6].
-
-export function deriveCardioWeekRanges(sessions: Session[]): LoA[] {
-  const cardioDates = sessions
-    .filter((s) => s.isCardioWeek)
-    .map((s) => s.date)
-    .sort();
-  if (cardioDates.length === 0) return [];
-
-  const ranges: LoA[] = [];
-  let groupStart = cardioDates[0];
-
-  for (let i = 1; i < cardioDates.length; i++) {
-    const d = cardioDates[i];
-    // Within 7 days of the current group's start? Still the same cardio week.
-    // Otherwise close out the group and start a new one.
-    if (daysBetween(groupStart, d) > 6) {
-      ranges.push({ start: groupStart, end: addDays(groupStart, 6) });
-      groupStart = d;
-    }
-  }
-  ranges.push({ start: groupStart, end: addDays(groupStart, 6) });
-  return ranges;
-}
-
-/** All "off-limits" ranges for streak math: user LoAs + derived Cardio Weeks. */
-export function effectiveOffRanges(loas: LoA[], sessions: Session[]): LoA[] {
-  return [...loas, ...deriveCardioWeekRanges(sessions)];
-}
-
-// -----------------------------------------------------------------------------
 // Window helpers
 // -----------------------------------------------------------------------------
 
@@ -159,9 +116,9 @@ export function effectiveWindow(
  * Calendar days spanned by the most recent `trainingDays` non-off days.
  *
  * Volume is a weekly RATE, so the denominator has to be days that were
- * available for training. Measuring a plain trailing seven days through a
- * deload divides real work by a week that included prescribed rest, and the
- * result reads as a collapse the user caused by following the programme.
+ * available for training. Measuring a plain trailing seven days across a
+ * declared Leave of Absence divides real work by a week spent away, and the
+ * result reads as a collapse that never happened.
  *
  * Feed the return value to computeMuscleStats as its window, and divide the
  * resulting sets by `trainingDays` rather than by this span.
@@ -206,7 +163,7 @@ export function isInStreakOn(
   sessions: Session[],
   loas: LoA[],
 ): boolean {
-  const offRanges = effectiveOffRanges(loas, sessions);
+  const offRanges = loas;
 
   // Back up to the most recent non-off day at or before `date`.
   let anchor = date;
@@ -218,10 +175,10 @@ export function isInStreakOn(
   }
 
   const { start } = effectiveWindow(anchor, STREAK_WINDOW_DAYS, offRanges);
-  const strengthSessions = sessions.filter(
-    (s) => !s.isCardioWeek && s.date >= start && s.date <= anchor,
+  const inWindow = sessions.filter(
+    (s) => s.date >= start && s.date <= anchor,
   );
-  return strengthSessions.length >= STREAK_MIN_SESSIONS;
+  return inWindow.length >= STREAK_MIN_SESSIONS;
 }
 
 /**
@@ -233,7 +190,7 @@ export function computeCurrentStreak(
   loas: LoA[],
   today: ISODate,
 ): number {
-  const offRanges = effectiveOffRanges(loas, sessions);
+  const offRanges = loas;
 
   // If today is an off day, freeze at the most recent non-off day.
   let cursor = today;
@@ -267,7 +224,7 @@ export function bestStreakEver(
 ): number {
   if (sessions.length === 0) return 0;
   const firstDate = sessions.map((s) => s.date).sort()[0];
-  const offRanges = effectiveOffRanges(loas, sessions);
+  const offRanges = loas;
 
   let best = 0;
   let current = 0;
@@ -287,91 +244,20 @@ export function bestStreakEver(
 }
 
 // -----------------------------------------------------------------------------
-// Deload counter
-// -----------------------------------------------------------------------------
-//
-// "Weeks of training since last cardio week" counted in non-LoA time.
-// The counter starts the day AFTER cardio week ends (or at the first session
-// ever if cardio week hasn't happened yet). A "week" = 7 non-LoA days.
-// Cardio week is due at 6 weeks.
-
-export function weeksOfTrainingSinceLastDeload(
-  sessions: Session[],
-  loas: LoA[],
-  today: ISODate,
-  /**
-   * Explicit start of the current training block, if the user has declared
-   * one. Wins whenever it is later than the derived start.
-   *
-   * Without this the counter has exactly two possible origins: the day
-   * after the last deload, or the first session ever. So a user who wanted
-   * to start a fresh block without having taken a deload had only one way
-   * to say so — flag a week as a deload — which falsifies the log and, if
-   * that week contains real training, drops those days out of the streak
-   * and distorts every volume window that crosses them. Declaring a block
-   * start says the same thing without lying about what happened.
-   */
-  blockStart: ISODate | null = null,
-): number {
-  const cardioRanges = deriveCardioWeekRanges(sessions);
-  let counterStart: ISODate;
-
-  if (cardioRanges.length > 0) {
-    // Day after the most recent cardio week ended.
-    const last = cardioRanges[cardioRanges.length - 1];
-    counterStart = addDays(last.end, 1);
-  } else if (sessions.length > 0) {
-    // No cardio week yet — count from the very first session.
-    counterStart = sessions.map((s) => s.date).sort()[0];
-  } else {
-    return 0;
-  }
-
-  // A declared block start supersedes anything earlier. Taking the later of
-  // the two means a deload observed AFTER the declaration still resets the
-  // counter normally — the declaration is a floor, not an override.
-  if (blockStart !== null && blockStart > counterStart) {
-    counterStart = blockStart;
-  }
-
-  if (counterStart > today) return 0;
-
-  // Count non-LoA days between counterStart and today (both inclusive),
-  // then divide by 7. Cardio-week ranges are NOT excluded here — we're
-  // measuring training weeks that precede the NEXT cardio week, and those
-  // weeks include the time spent actually lifting.
-  let nonLoADays = 0;
-  let cursor = counterStart;
-  while (cursor <= today) {
-    if (!isInLeaveOfAbsence(cursor, loas)) nonLoADays++;
-    cursor = addDays(cursor, 1);
-  }
-  return Math.floor(nonLoADays / 7);
-}
-
-export function isCardioWeekDue(
-  sessions: Session[],
-  loas: LoA[],
-  today: ISODate,
-  blockStart: ISODate | null = null,
-): boolean {
-  return weeksOfTrainingSinceLastDeload(sessions, loas, today, blockStart) >= 6;
-}
-
-// -----------------------------------------------------------------------------
 // Rotation
 // -----------------------------------------------------------------------------
 
 /**
- * Next position in the 5-day rotation. Cardio Week sessions are invisible —
- * they don't advance the rotation. If there's no history, start at position 0.
+ * Next position in the rotation. Sessions that carry no rotation position --
+ * standalone cardio and freestyle -- are invisible here and do not advance
+ * it. If there's no history, start at position 0.
  */
 export function nextRotationPosition(
   sessions: Session[],
   rotationLength = 5,
 ): number {
   const strengthSessions = sessions
-    .filter((s) => !s.isCardioWeek && typeof s.rotationPosition === "number")
+    .filter((s) => typeof s.rotationPosition === "number")
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   if (strengthSessions.length === 0) return 0;
   const last = strengthSessions[strengthSessions.length - 1];

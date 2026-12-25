@@ -327,7 +327,7 @@ export function streakRibbon(
     } else {
       const sess = sessByDate.get(d);
       if (sess) {
-        state = sess.isCardioWeek ? "cardio" : "trained";
+        state = "trained";
       } else {
         state = "rest";
       }

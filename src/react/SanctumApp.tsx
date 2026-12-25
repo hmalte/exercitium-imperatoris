@@ -16,10 +16,16 @@ import type { ReactNode } from "react";
 import type { VaultAdapter } from "../domain/vault";
 import {
   loadAllExercises,
+  loadAllLoAs,
   loadAllSessions,
   loadVolumeLandmarks,
 } from "../domain/vault";
-import type { ExerciseFile, Muscle, SessionFile } from "../domain/schemas";
+import type {
+  ExerciseFile,
+  LoAFile,
+  Muscle,
+  SessionFile,
+} from "../domain/schemas";
 import { computeMuscleStats, type MuscleStats } from "../domain/volume";
 import {
   classifyVolume,
@@ -37,9 +43,7 @@ import {
   mostWorkedMuscle,
 } from "../domain/muscleQuotes";
 import {
-  deriveCardioWeekRanges,
   trainingSpanDays,
-  type Session,
 } from "../domain/timeLogic";
 import { AstartesBodyMap } from "./AstartesBodyMap";
 import { BackBar } from "./BackBar";
@@ -134,6 +138,11 @@ function SanctumAppInner({
   reloadNonce,
 }: SanctumAppProps) {
   const [sessions, setSessions] = useState<SessionFile[] | null>(null);
+  // Declared time off. Widens the volume window, so a fortnight away reads
+  // as a gap rather than as two weeks of failure. Loaded here because the
+  // deficit board already measures its window this way, and the two screens
+  // showing different figures for the same muscle is the bug that was.
+  const [loas, setLoas] = useState<LoAFile[]>([]);
   const [exercises, setExercises] = useState<ExerciseFile[] | null>(null);
   // Start with the in-code defaults so the first render already has colored
   // pills. The useEffect below replaces these with the user's edited values
@@ -154,16 +163,18 @@ function SanctumAppInner({
     let cancelled = false;
     (async () => {
       try {
-        const [loadedSessions, loadedExercises, loadedLandmarks] =
+        const [loadedSessions, loadedExercises, loadedLandmarks, loadedLoas] =
           await Promise.all([
             loadAllSessions(adapter),
             loadAllExercises(adapter),
             loadVolumeLandmarks(adapter),
+            loadAllLoAs(adapter),
           ]);
         if (cancelled) return;
         setSessions(loadedSessions);
         setExercises(loadedExercises);
         setLandmarks(loadedLandmarks);
+        setLoas(loadedLoas);
       } catch (e) {
         if (cancelled) return;
         setError(String(e));
@@ -176,18 +187,12 @@ function SanctumAppInner({
 
   const baseRows = useMemo(() => {
     if (!sessions || !exercises) return null;
-    // Count back `windowDays` TRAINING days rather than calendar days, so a
-    // deload freezes the picture instead of halving it. Measured plainly,
-    // a week of prescribed rest read as a week of failure — the dashboard
-    // punished the user for following the programme.
-    const tl: Session[] = sessions.map((s) => ({
-      date: s.date,
-      isCardioWeek: s.isCardioWeek,
-      rotationPosition: s.rotationPosition,
-    }));
-    const span = trainingSpanDays(today, windowDays, deriveCardioWeekRanges(tl));
+    // Count back `windowDays` days the user could have trained rather than
+    // raw calendar days, so a declared Leave of Absence widens the window
+    // instead of halving the figures for a week spent away.
+    const span = trainingSpanDays(today, windowDays, loas);
     return computeMuscleStats(sessions, exercises, span, today);
-  }, [sessions, exercises, windowDays, today]);
+  }, [sessions, exercises, windowDays, today, loas]);
 
   // Aggregate per-muscle sets into per-group sets, then classify each group
   // against its landmark triple. Doing this at the group level (not per

@@ -384,7 +384,6 @@ describe("applyShippedPlan", () => {
       date: "2026-09-01",
       rotationPosition: 0,
       rotationSlot: "bench",
-      isCardioWeek: false,
       sleepHours: 8,
       bodyweightKg: 80,
       cardioMinutes: null,

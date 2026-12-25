@@ -18,7 +18,6 @@ function makeSession(overrides: Partial<SessionFile>): SessionFile {
     date: "2026-01-01",
     rotationPosition: 1,
     rotationSlot: "bench",
-    isCardioWeek: false,
     sleepHours: 8,
     bodyweightKg: 80,
     cardioMinutes: null,
@@ -67,7 +66,6 @@ describe("sessionsToCsv", () => {
   it("emits one bookkeeping row for sessions with no sets", () => {
     const s = makeSession({
       date: "2026-02-01",
-      isCardioWeek: true,
       rotationPosition: null,
       rotationSlot: "cardio",
       cardioMinutes: 30,

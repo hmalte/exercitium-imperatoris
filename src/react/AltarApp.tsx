@@ -3,7 +3,6 @@
 // At a glance the Altar tells the user where they stand:
 //   • Which slot of the rotation comes next
 //   • Current streak + best ever
-//   • How many weeks of training since the last cardio week (deload countdown)
 //   • Whether today is inside a Leave of Absence or a cardio week
 //   • A flavor quote — pro-Emperor while in a streak, disavowal while not
 //
@@ -33,11 +32,8 @@ import {
   addDays,
   bestStreakEver,
   computeCurrentStreak,
-  deriveCardioWeekRanges,
-  isCardioWeekDue,
   isInLeaveOfAbsence,
   nextRotationPosition,
-  weeksOfTrainingSinceLastDeload,
   type LoA,
   type Session,
 } from "../domain/timeLogic";
@@ -67,9 +63,6 @@ export type AltarAppProps = {
    *  changes without a re-mount. Slots include "cardio" when a preset
    *  bakes a fixed cardio day into the rotation (Sanguinary Split). */
   rotationOrder: RotationOrderSlot[];
-  /** Start of the current training block, or null. Floors the deload
-   *  counter so a fresh block can begin without faking a rest week. */
-  blockStart: string | null;
   /** Called when the user taps "Use heretical measures" to toggle between
    *  kg and lb. The AltarView implementation persists the new value to
    *  the plugin's saved settings so other views see it next time they open. */
@@ -113,7 +106,6 @@ export function AltarApp({
   today,
   displayUnit: initialDisplayUnit,
   rotationOrder,
-  blockStart,
   onDisplayUnitChange,
   onBeginRitual,
   onBeginCardio,
@@ -237,9 +229,6 @@ export function AltarApp({
             // day it had queued up is still queued up afterwards.
             rotationPosition: null,
             rotationSlot: "cardio",
-            // Not a deload. Flagging it true would reset the six-weekly
-            // counter and put the Altar to sleep for a week.
-            isCardioWeek: false,
             sleepHours: null,
             bodyweightKg: null,
             cardioMinutes: OFFERING_MINUTES,
@@ -296,20 +285,8 @@ export function AltarApp({
 
     const currentStreak = computeCurrentStreak(tlSessions, tlLoas, today);
     const best = bestStreakEver(tlSessions, tlLoas, today);
-    const weeksSinceDeload = weeksOfTrainingSinceLastDeload(
-      tlSessions,
-      tlLoas,
-      today,
-      blockStart,
-    );
-    const cardioDue = isCardioWeekDue(tlSessions, tlLoas, today, blockStart);
-
-    // Is today "paused"? True if inside any user LoA, or inside a derived
-    // cardio-week range. Both are handled by isInLeaveOfAbsence if we hand it
-    // the combined list.
-    const cardioRanges = deriveCardioWeekRanges(tlSessions);
+    // Is today "paused"? Only a declared Leave of Absence does that now.
     const pausedInLoA = isInLeaveOfAbsence(today, tlLoas);
-    const pausedInCardio = isInLeaveOfAbsence(today, cardioRanges);
 
     // The specific LoA that's active right now, if any. Used by the deployment
     // UI to show "return by" date and to offer a recall button.
@@ -346,16 +323,13 @@ export function AltarApp({
       nextSlot,
       currentStreak,
       best,
-      weeksSinceDeload,
-      cardioDue,
       pausedInLoA,
-      pausedInCardio,
       activeLoA,
       cardioUnits,
       cleanseCount,
       weekSessions,
     };
-  }, [state, today, rotationOrder, blockStart]);
+  }, [state, today, rotationOrder]);
 
   // "Skip this rotation" — acknowledges a missed day without pretending
   // we trained. Writes a session file for today with rotationPosition set
@@ -380,7 +354,6 @@ export function AltarApp({
         date: today,
         rotationPosition: derived.nextPos,
         rotationSlot: derived.nextSlot,
-        isCardioWeek: false,
         sleepHours: null,
         bodyweightKg: null,
         cardioMinutes: null,
@@ -433,7 +406,7 @@ export function AltarApp({
     );
   }
 
-  const paused = derived.pausedInLoA || derived.pausedInCardio;
+  const paused = derived.pausedInLoA;
 
   return (
     <div className="exercitium-altar-root">
@@ -444,36 +417,13 @@ export function AltarApp({
 
       {paused && (
         <div className="exercitium-altar-pause">
-          {derived.pausedInLoA
-            ? "Deployed to a Xenos World — the Exercitium sleeps."
-            : "Cardio Week — the rotation sleeps."}
-        </div>
-      )}
-
-      {/* Rites of Convalescence — shown only during an active Cardio Week.
-          Cardio Week already halts the rotation; this banner layers on top
-          to instruct the user on how to spend the week. Light lifts if the
-          soul demands them, and doubled cardio minutes — the deload's
-          whole point is active recovery, not inactivity. */}
-      {derived.pausedInCardio && (
-        <div className="exercitium-altar-rites">
-          <h3 className="exercitium-altar-rites-heading">
-            RITES OF CONVALESCENCE
-          </h3>
-          <p className="exercitium-altar-rites-body">
-            Let the flesh heal. Should you lift, use light offerings — half
-            your accustomed weight is sufficient penance. Double the
-            Emperor's praise: sing with your lungs for twice the usual
-            minutes, that the Omnissiah may hear you clearly.
-          </p>
+          Deployed to a Xenos World — the Exercitium sleeps.
         </div>
       )}
 
       {/* Next rotation slot — or, for preset-baked cardio days, a
-          CARDIO DUE banner. The Sanguinary Split's cardio day isn't a
-          deload (the rotation still advances past it); the banner just
-          makes clear that beginning the Ritual today launches the cardio
-          flow rather than the lift menu. */}
+          CARDIO DUE banner, which just makes clear that beginning the
+          Ritual today launches the cardio flow rather than the lift menu. */}
       {derived.nextSlot === "cardio" ? (
         <div className="exercitium-banner exercitium-banner-cardio">
           <span className="exercitium-banner-slot">CARDIO DUE</span>
@@ -517,15 +467,6 @@ export function AltarApp({
           value={`${derived.best} ${derived.best === 1 ? "day" : "days"}`}
         />
         <Stat
-          label="Emperors Mercy"
-          value={
-            derived.cardioDue
-              ? "DUE"
-              : `${derived.weeksSinceDeload} / 6 weeks`
-          }
-          highlight={derived.cardioDue}
-        />
-        <Stat
           label="Marches & Sprints (31d)"
           value={`${derived.cardioUnits}`}
         />
@@ -540,45 +481,25 @@ export function AltarApp({
         <blockquote className="exercitium-altar-quote">"{quote}"</blockquote>
       )}
 
-      {/* Three entry points. Which one leads depends on the week: normally
-          lifting is the point, so the Ritual gets the glowing primary
-          button; inside a deload the Imperium counsels rest, so cardio
-          leads and the Ritual drops to "Lift anyway" beneath it.
+      {/* Three entry points. Lifting is the point, so the Ritual keeps the
+          glowing primary button and cardio sits beneath it.
 
           Freestyle always sits last. It is the off-plan option — whole
           library, no prescribed day — and it deliberately leaves the
           rotation where it is, so the day you skipped is the day waiting
           for you next time. It still counts for the streak. */}
-      {(derived.pausedInCardio
-        ? ["cardio", "ritual"]
-        : ["ritual", "cardio"]
-      ).map((which) =>
-        which === "cardio" ? (
-          <button
-            key="cardio"
-            className={
-              derived.pausedInCardio
-                ? "exercitium-btn exercitium-begin-btn"
-                : "exercitium-btn exercitium-btn-secondary exercitium-cardio-only-btn"
-            }
-            onClick={onBeginCardio}
-          >
-            The Lungs Alone — cardio only
-          </button>
-        ) : (
-          <button
-            key="ritual"
-            className={
-              derived.pausedInCardio
-                ? "exercitium-btn exercitium-btn-secondary exercitium-cardio-only-btn"
-                : "exercitium-btn exercitium-begin-btn"
-            }
-            onClick={onBeginRitual}
-          >
-            {derived.pausedInCardio ? "Lift anyway" : "Begin the Ritual"}
-          </button>
-        ),
-      )}
+      <button
+        className="exercitium-btn exercitium-begin-btn"
+        onClick={onBeginRitual}
+      >
+        Begin the Ritual
+      </button>
+      <button
+        className="exercitium-btn exercitium-btn-secondary exercitium-cardio-only-btn"
+        onClick={onBeginCardio}
+      >
+        The Lungs Alone — cardio only
+      </button>
 
       <button
         className="exercitium-btn exercitium-btn-secondary exercitium-cardio-only-btn"
@@ -600,7 +521,7 @@ export function AltarApp({
       )}
 
       {/* Skip this rotation — only shown when not currently paused in an
-          LoA or cardio window (those already pause the rotation). Writes
+          LoA (which already pauses the rotation). Writes
           an empty session with the current rotation position so the
           rotation advances without pretending training happened. */}
       {!paused && (
@@ -647,7 +568,6 @@ export function AltarApp({
 function sessionsForTimeLogic(sessions: SessionFile[]): Session[] {
   return sessions.map((s) => ({
     date: s.date,
-    isCardioWeek: s.isCardioWeek,
     rotationPosition: s.rotationPosition,
   }));
 }

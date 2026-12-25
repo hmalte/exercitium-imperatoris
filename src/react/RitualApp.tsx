@@ -2,8 +2,6 @@
 //
 // State machine:
 //   "loading"         → fetching sessions, exercises, LoAs, quotes
-//   "cardio_choice"   → only shown when cardio week is due; offer the deload
-//   "cardio"          → cardio-week flow: notes + sleep, no strength logging
 //   "sleep"           → ask for sleep hours (skippable)
 //   "logging"         → slot banner + exercise menu; pick exercises + log sets;
 //                       "End the Ritual" advances to cleanse
@@ -39,7 +37,6 @@ import type {
   CardioType,
   CleanseType,
   ExerciseFile,
-  LoAFile,
   SessionFile,
   SetEntry,
 } from "../domain/schemas";
@@ -50,14 +47,7 @@ import {
   type RotationOrderSlot,
   type RotationSlot,
 } from "../domain/schemas";
-import {
-  deriveCardioWeekRanges,
-  isCardioWeekDue,
-  isInLeaveOfAbsence,
-  nextRotationPosition,
-  type LoA,
-  type Session,
-} from "../domain/timeLogic";
+import { nextRotationPosition } from "../domain/timeLogic";
 import {
   clearRitualDraft,
   loadRitualDraft,
@@ -112,9 +102,6 @@ export type RitualAppProps = {
    *  suggestNext so a 5 kg machine stack doesn't get a 2.5 kg microplate
    *  suggestion, and vice versa. */
   incrementsKg: Record<Equipment, number>;
-  /** Start of the current training block, or null. Floors the deload
-   *  counter, so the respite prompt respects a freshly declared block. */
-  blockStart: string | null;
   /** Training at a gym whose machines carry a numbered selector instead of
    *  a weight: the arbitrary-load twins join the deficit remedy lists. */
   unmarkedGym: boolean;
@@ -162,8 +149,6 @@ type WorkingExercise = {
 type Step =
   | "loading"
   | "restore_prompt" // found a draft from earlier today — offer to resume
-  | "cardio_choice"
-  | "cardio"
   | "sanguinary_cardio" // preset-baked cardio day (Sanguinary Split)
   | "standalone_cardio" // user-chosen cardio day; does not move the rotation
   | "sleep"
@@ -181,8 +166,6 @@ type Step =
 const STEP_LABELS: Record<Step, string> = {
   loading: "The Altar",
   restore_prompt: "The Altar",
-  cardio_choice: "The Choice",
-  cardio: "The Cardio Rite",
   sanguinary_cardio: "The Cardio Day",
   standalone_cardio: "The Lungs Alone",
   sleep: "The Sleep Rite",
@@ -205,7 +188,6 @@ export function RitualApp({
   displayUnit,
   rotationOrder,
   incrementsKg,
-  blockStart,
   unmarkedGym,
   mode = "auto",
   reloadNonce,
@@ -276,10 +258,6 @@ export function RitualApp({
   /** How many accessory slots the picker offers. Three by default; the
    *  user can open a fourth when they have it in them. */
   const [accessorySlots, setAccessorySlots] = useState(3);
-  /** True when today falls inside an active deload week. Changes what the
-   *  cardio-choice screen says and where accepting it leads: a deload day
-   *  logs a march via "The Lungs Alone", not another cardio-week marker. */
-  const [inDeload, setInDeload] = useState(false);
 
   // -------------------------------------------------------------------------
   // Mount: figure out which slot we're on, whether cardio is due, and what
@@ -293,7 +271,7 @@ export function RitualApp({
         const [
           loadedSessions,
           exercises,
-          loas,
+          _loas,
           proQuotes,
           disQuotes,
           companion,
@@ -328,9 +306,8 @@ export function RitualApp({
           return;
         }
 
-        // Freestyle is off-plan by definition, so neither the rotation slot
-        // nor the deload prompt applies — go straight into the normal
-        // pre-workout flow.
+        // Freestyle is off-plan by definition, so the rotation slot does
+        // not apply — go straight into the normal pre-workout flow.
         if (mode === "freestyle") {
           setStep("sleep");
           return;
@@ -348,39 +325,16 @@ export function RitualApp({
           return;
         }
 
-        // No draft — pick the initial step by normal rules.
-        //   1. If the user is due for a cardio week, ask up front.
-        //   2. Otherwise, if today's rotation slot is a preset-baked
-        //      cardio day (Sanguinary Split), go straight into the
-        //      cardio flow — it's not a deload but the rotation still
-        //      demands cardio today, so skipping the sleep prompt would
-        //      drop us into the strength menu with no exercises.
-        //   3. Otherwise, normal: sleep → logging.
-        const tlSessions = sessionsForTimeLogic(loadedSessions);
-        const dueForCardio = isCardioWeekDue(
-          tlSessions,
-          loasForTimeLogic(loas),
-          today,
-          blockStart,
-        );
-        // Already INSIDE a deload week, as opposed to merely due for one.
-        // isCardioWeekDue goes false the moment a deload starts (the counter
-        // resets), so on its own it would drop a deload day straight into
-        // the lifting menu with no way to reach cardio at all.
-        const insideCardioWeek = isInLeaveOfAbsence(
-          today,
-          deriveCardioWeekRanges(tlSessions),
-        );
-        setInDeload(insideCardioWeek);
-        if (dueForCardio || insideCardioWeek) {
-          setStep("cardio_choice");
-        } else {
-          const slotHere =
-            rotationOrder.length > 0
-              ? rotationOrder[pos % rotationOrder.length]
-              : ROTATION_SLOTS[pos % ROTATION_SLOTS.length];
-          setStep(slotHere === "cardio" ? "sanguinary_cardio" : "sleep");
-        }
+        // No draft — pick the initial step by normal rules. If today's
+        // rotation slot is a preset-baked cardio day (Sanguinary Split), go
+        // straight into the cardio flow: the rotation demands cardio today,
+        // so skipping the sleep prompt would drop us into the strength menu
+        // with no exercises. Otherwise, normal: sleep → logging.
+        const slotHere =
+          rotationOrder.length > 0
+            ? rotationOrder[pos % rotationOrder.length]
+            : ROTATION_SLOTS[pos % ROTATION_SLOTS.length];
+        setStep(slotHere === "cardio" ? "sanguinary_cardio" : "sleep");
       } catch (e) {
         if (cancelled) return;
         setError(String(e));
@@ -389,7 +343,7 @@ export function RitualApp({
     return () => {
       cancelled = true;
     };
-  }, [adapter, today, mode, blockStart]);
+  }, [adapter, today, mode]);
 
   // Refresh just the exercise library when the leaf regains focus.
   //
@@ -449,12 +403,6 @@ export function RitualApp({
     [sessions, allExercises, landmarks, today],
   );
 
-  // The picker hides during a deload — `inDeload` is already tracked above
-  // for the cardio-choice screen, and it answers the same question. The
-  // deficits are frozen rather than growing (the window skips rest days),
-  // and a wall of debts during the week the plan told you to rest is
-  // nagging rather than guidance.
-
   // -------------------------------------------------------------------------
   // Draft recovery: resume / abandon handlers
   // -------------------------------------------------------------------------
@@ -478,7 +426,6 @@ export function RitualApp({
     );
 
     const resumableSteps = new Set<Step>([
-      "cardio",
       "sanguinary_cardio",
       "sleep",
       "logging",
@@ -715,7 +662,7 @@ export function RitualApp({
    * the detector counts session DATES in the rolling window and doesn't
    * care whether the day involved iron.
    *
-   * Cardio Week deliberately does NOT come through here — it's a deload,
+   * A standalone cardio day deliberately does NOT come through here —
    * and handing out "THE WEEK IS KEPT" for a rest week would be a lie.
    *
    * `failureStep` is where the user lands if the write throws, so they can
@@ -763,12 +710,9 @@ export function RitualApp({
       {
         date: today,
         // Freestyle writes a null position so nextRotationPosition skips
-        // it and the queued lift day survives. isCardioWeek stays false, so
-        // computeCurrentStreak counts the day like any other training day —
         // which is the point of the mode.
         rotationPosition: mode === "freestyle" ? null : rotationPosition,
         rotationSlot: mode === "freestyle" ? "freestyle" : slot,
-        isCardioWeek: false,
         sleepHours,
         bodyweightKg: weightKg,
         // Cardio no longer rides along on a strength session — it's logged
@@ -793,16 +737,11 @@ export function RitualApp({
    *   rotationPosition: null  — nextRotationPosition ignores sessions with a
    *                             null position, so the lift day that was next
    *                             is still next. Cardio doesn't cost you legs.
-   *   isCardioWeek: false     — a Cardio Week is a six-weekly DELOAD. Flagging
-   *                             this true would reset the deload counter and
-   *                             put the Altar into "the rotation sleeps",
    *                             neither of which the user asked for.
    *   rotationSlot: "cardio"  — what actually happened, for anyone reading
    *                             the file.
    *
    * That combination (cardio slot + not a cardio week + no position) is
-   * unique to this flow, so it stays distinguishable from both the deload
-   * and the Sanguinary scheduled day without a new schema field.
    *
    * It still counts as a session for the weekly 3/5 conditions — see
    * commitSession.
@@ -813,7 +752,6 @@ export function RitualApp({
         date: today,
         rotationPosition: null,
         rotationSlot: "cardio",
-        isCardioWeek: false,
         sleepHours,
         bodyweightKg,
         cardioMinutes: minutes,
@@ -829,8 +767,8 @@ export function RitualApp({
 
   // End the Sanguinary Split's scheduled cardio day. Unlike Cardio Week,
   // this DOES advance the rotation — the cardio slot is part of the
-  // rotation, not a week-long deload — so we write rotationPosition
-  // alongside the "cardio" slot marker and isCardioWeek stays false.
+  // rotation, so we write rotationPosition alongside the "cardio" slot
+  // marker.
   //
   // Routed through commitSession so it earns achievement cards like any
   // other training day. It didn't before, which meant a Sanguinary user's
@@ -842,7 +780,6 @@ export function RitualApp({
         date: today,
         rotationPosition,
         rotationSlot: "cardio",
-        isCardioWeek: false,
         sleepHours,
         bodyweightKg,
         cardioMinutes: minutes,
@@ -855,34 +792,6 @@ export function RitualApp({
     );
   };
 
-  const endCardio = async () => {
-    setStepHistory([]);
-    setStep("saving");
-    const session: SessionFile = {
-      date: today,
-      // Cardio week doesn't advance the rotation, so we write null and the
-      // "cardio" slot marker so a human reading the file sees what it was.
-      rotationPosition: null,
-      rotationSlot: "cardio",
-      isCardioWeek: true,
-      sleepHours,
-      bodyweightKg,
-      cardioMinutes: null,
-      cardioType: null,
-      cleanseType: null,
-      exercises: [],
-      notes: cardioNotes,
-    };
-    try {
-      await saveSession(adapter, session);
-      clearRitualDraft();
-      setStep("done");
-      setTimeout(onComplete, 800);
-    } catch (e) {
-      setError(`Failed to save session: ${String(e)}`);
-      setStep("cardio");
-    }
-  };
 
   // -------------------------------------------------------------------------
   // Render
@@ -935,39 +844,6 @@ export function RitualApp({
         onResume={resumeDraft}
         onAbandon={abandonDraft}
       />
-    );
-  }
-
-  if (step === "cardio_choice") {
-    return withBack(
-      <CardioChoiceStep
-        inDeload={inDeload}
-        // Already in a deload: the week is flagged, so what is wanted now is
-        // the march itself — modality and minutes — not a second cardio-week
-        // marker. Route to the standalone flow. Only the "a deload is due"
-        // case declares a new Cardio Week.
-        onCardio={() => goTo(inDeload ? "standalone_cardio" : "cardio")}
-        onDefer={() =>
-          // If the rotation itself has landed on its cardio day (Sanguinary
-          // Split), "Lift anyway" still can't lift — there are no
-          // exercises assigned to the cardio slot. Route into the preset's
-          // scheduled cardio flow instead of a dead-empty logging menu.
-          goTo(slot === "cardio" ? "sanguinary_cardio" : "sleep")
-        }
-      />,
-    );
-  }
-
-  if (step === "cardio") {
-    return withBack(
-      <CardioStep
-        sleepHours={sleepHours}
-        setSleepHours={setSleepHours}
-        notes={cardioNotes}
-        setNotes={setCardioNotes}
-        onEnd={endCardio}
-        saving={false}
-      />,
     );
   }
 
@@ -1087,13 +963,12 @@ export function RitualApp({
               accessory slots. In freestyle it IS the session: there is no
               prescribed lift, so the whole workout is chosen here.
 
-              Hidden during a deload on the default path — a wall of debts
               during the week the plan told you to rest is nagging. Freestyle is
               the exception: pressing it during a deload is the user explicitly
               choosing to train, so answering the question they asked is not
               nagging, and suppressing it would leave the screen with no menu
               at all. */}
-          {(isFreestyle || !inDeload) && (
+          {(
             <AccessoryPicker
               deficits={deficits}
               library={allExercises}
@@ -1136,13 +1011,12 @@ export function RitualApp({
               accessory slots. In freestyle it IS the session: there is no
               prescribed lift, so the whole workout is chosen here.
 
-              Hidden during a deload on the default path — a wall of debts
               during the week the plan told you to rest is nagging. Freestyle is
               the exception: pressing it during a deload is the user explicitly
               choosing to train, so answering the question they asked is not
               nagging, and suppressing it would leave the screen with no menu
               at all. */}
-          {(isFreestyle || !inDeload) && (
+          {(
             <AccessoryPicker
               deficits={deficits}
               library={allExercises}
@@ -1225,28 +1099,8 @@ export function RitualApp({
 // doesn't need. We project to the minimal Session shape for that module.
 // ---------------------------------------------------------------------------
 
-function sessionsForTimeLogic(sessions: SessionFile[]): Session[] {
-  return sessions.map((s) => ({
-    date: s.date,
-    isCardioWeek: s.isCardioWeek,
-    rotationPosition: s.rotationPosition,
-  }));
-}
 
-function loasForTimeLogic(loas: LoAFile[]): LoA[] {
-  return loas.map((l) => ({ start: l.start, end: l.end }));
-}
 
-// ---------------------------------------------------------------------------
-// Sub-components
-// ---------------------------------------------------------------------------
-
-// Restore prompt — the first screen the user sees when a same-date
-// draft was found. Shows a short summary (how many exercises, how many
-// sets) so resuming vs. abandoning is an informed choice, not a coin
-// flip. No auto-resume: if the user was mid-way through a workout and
-// their device died, dropping them straight back into a set form
-// without asking would feel like a reset they didn't order.
 function RestoreDraftStep({
   draft,
   onResume,
@@ -1286,99 +1140,7 @@ function RestoreDraftStep({
   );
 }
 
-function CardioChoiceStep({
-  inDeload,
-  onCardio,
-  onDefer,
-}: {
-  /** Inside a deload already, rather than being offered one. */
-  inDeload: boolean;
-  onCardio: () => void;
-  onDefer: () => void;
-}) {
-  return (
-    <div className="exercitium-ritual">
-      <h2>The flesh demands respite.</h2>
-      <p className="exercitium-subtitle">
-        {inDeload
-          ? "The deload is already decreed. Give the lungs their due, or take up the iron regardless."
-          : "Six weeks have passed since the last deload. The Imperium counsels a Cardio Week."}
-      </p>
-      <div className="exercitium-row">
-        <button className="exercitium-btn" onClick={onCardio}>
-          {inDeload ? "The Lungs Alone" : "Observe the deload"}
-        </button>
-        <button
-          className="exercitium-btn exercitium-btn-secondary"
-          onClick={onDefer}
-        >
-          Lift anyway
-        </button>
-      </div>
-    </div>
-  );
-}
 
-function CardioStep({
-  sleepHours,
-  setSleepHours,
-  notes,
-  setNotes,
-  onEnd,
-  saving,
-}: {
-  sleepHours: number | null;
-  setSleepHours: (h: number | null) => void;
-  notes: string;
-  setNotes: (n: string) => void;
-  onEnd: () => void;
-  saving: boolean;
-}) {
-  const [sleepInput, setSleepInput] = useState(
-    sleepHours === null ? "" : String(sleepHours),
-  );
-  return (
-    <div className="exercitium-ritual">
-      <h2>Cardio Week</h2>
-      <p className="exercitium-subtitle">
-        Let the body recover. Note what you did — running, walking, cycling,
-        rowing. The rotation does not advance.
-      </p>
-      <div className="exercitium-row">
-        <label>
-          Sleep (hours):{" "}
-          <input
-            type="number"
-            min={0}
-            max={24}
-            step={0.25}
-            value={sleepInput}
-            onChange={(e) => {
-              setSleepInput(e.target.value);
-              const n = parseFloat(e.target.value);
-              setSleepHours(Number.isFinite(n) ? n : null);
-            }}
-            className="exercitium-input exercitium-input-narrow"
-          />
-        </label>
-      </div>
-      <textarea
-        className="exercitium-input"
-        style={{ width: "100%", minHeight: "6rem", marginTop: "0.75rem" }}
-        placeholder="Notes: what did you do? How did it feel?"
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-      />
-      <button
-        className="exercitium-end-btn"
-        disabled={saving}
-        onClick={onEnd}
-      >
-        {saving ? "Inscribing…" : "End the Ritual"}
-      </button>
-    </div>
-  );
-}
 
 function SleepStep({
   onSubmit,

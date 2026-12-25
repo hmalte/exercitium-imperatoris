@@ -28,7 +28,6 @@ function session(
     date: overrides.date,
     rotationPosition: overrides.rotationPosition ?? 0,
     rotationSlot: overrides.rotationSlot ?? "bench",
-    isCardioWeek: overrides.isCardioWeek ?? false,
     sleepHours: overrides.sleepHours ?? null,
     bodyweightKg: overrides.bodyweightKg ?? null,
     cardioMinutes: overrides.cardioMinutes ?? null,
@@ -395,12 +394,15 @@ describe("streakRibbon", () => {
     expect(statuses).toEqual(["rest", "rest", "trained", "rest", "rest"]);
   });
 
-  it("flags cardio-week sessions separately from normal training", () => {
+  it("paints a cardio-only day as an ordinary training day", () => {
+    // The ribbon used to shade a deload week in its own colour. With no
+    // scheduled rest left there is nothing to distinguish: a cardio day is a
+    // day the user trained.
     const sessions = [
-      session({ date: "2026-04-18", isCardioWeek: true }),
+      session({ date: "2026-04-18", rotationSlot: "cardio" }),
     ];
     const ribbon = streakRibbon(sessions, [], "2026-04-19", 3);
-    expect(ribbon.map((d) => d.state)).toEqual(["rest", "cardio", "rest"]);
+    expect(ribbon.map((d) => d.state)).toEqual(["rest", "trained", "rest"]);
   });
 
   it("LoA wins over everything", () => {

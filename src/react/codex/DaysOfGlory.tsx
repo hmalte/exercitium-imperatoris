@@ -2,7 +2,6 @@
 //
 // One colored square per day, ending at today. Colors:
 //   • blood-red   — normal training session logged
-//   • gold        — Cardio Week session (deload; still counts)
 //   • parchment   — Leave of Absence (pilgrimage; paused, not broken)
 //   • dark        — rest day
 //

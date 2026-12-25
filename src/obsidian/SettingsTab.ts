@@ -8,7 +8,6 @@
 //
 // What's here:
 //   - Declare Leave of Absence (end date + reason, writes an LoA file)
-//   - Trigger Cardio Week today (writes today's session with isCardioWeek=true)
 //   - Re-seed exercises & quotes (rerun the idempotent seeder to fill gaps)
 //   - Reset plugin state (nuclear — type-to-confirm, deletes all data)
 //
@@ -20,12 +19,10 @@ import type ExercitiumPlugin from "../main";
 import { ObsidianVaultAdapter } from "./ObsidianVaultAdapter";
 import {
   DIRS,
-  loadAllSessions,
   saveLoA,
-  saveSession,
 } from "../domain/vault";
+import type { Equipment, LoAFile } from "../domain/schemas";
 import { seedVault, applyShippedPlan } from "../domain/seed";
-import type { Equipment, LoAFile, SessionFile } from "../domain/schemas";
 import {
   ROTATION_PRESET_IDS,
   ROTATION_PRESETS,
@@ -97,9 +94,7 @@ export class ExercitiumSettingsTab extends PluginSettingTab {
     this.renderIncrementsSection(containerEl);
     this.renderLoASection(containerEl);
     this.renderPlanSection(containerEl);
-    this.renderBlockSection(containerEl);
     this.renderUnmarkedGymSection(containerEl);
-    this.renderCardioWeekSection(containerEl);
     this.renderReseedSection(containerEl);
     this.renderRegenerateBasesSection(containerEl);
     this.renderResetSection(containerEl);
@@ -196,7 +191,7 @@ export class ExercitiumSettingsTab extends PluginSettingTab {
   private renderLoASection(root: HTMLElement): void {
     root.createEl("h3", { text: "Declare Leave of Absence" });
     root.createEl("p", {
-      text: "Pauses the streak and deload counter from today through the end date. Body stays on the roster; soul goes on deployment.",
+      text: "Pauses the streak and widens the volume window from today through the end date. Body stays on the roster; soul goes on deployment.",
       cls: "setting-item-description",
     });
 
@@ -297,55 +292,6 @@ export class ExercitiumSettingsTab extends PluginSettingTab {
   }
 
   // ---------------------------------------------------------------------
-  // Training block
-  // ---------------------------------------------------------------------
-
-  // The deload counter normally starts the day after the last Cardio Week.
-  // That is the right default, but it leaves no way to say "forget the past,
-  // the block starts now" without falsifying a week of session files as rest.
-  // A declared block start is a floor on the counter: purely a settings value,
-  // it touches no logs, and a real deload observed later still resets things
-  // the usual way.
-  private renderBlockSection(root: HTMLElement): void {
-    root.createEl("h3", { text: "Training Block" });
-    const current = this.plugin.settings.blockStart;
-    root.createEl("p", {
-      text: current
-        ? `Current block declared to have begun ${current}. The six-week deload counter measures training days from that date, ignoring anything earlier.`
-        : "No block start declared. The six-week deload counter runs from the day after your last Cardio Week.",
-      cls: "setting-item-description",
-    });
-
-    new Setting(root).addButton((btn) =>
-      btn
-        .setButtonText("Begin a new block today")
-        .setCta()
-        .onClick(async () => {
-          const today = new Date().toISOString().slice(0, 10);
-          await this.plugin.setBlockStart(today);
-          new Notice(
-            `New block begun ${today}. Deload counter reset to 0 of 6 weeks.`,
-            8000,
-          );
-          this.display();
-        }),
-    );
-
-    if (current !== null) {
-      new Setting(root).addButton((btn) =>
-        btn.setButtonText("Clear declared block start").onClick(async () => {
-          await this.plugin.setBlockStart(null);
-          new Notice(
-            "Block start cleared. The counter again runs from your last Cardio Week.",
-            6000,
-          );
-          this.display();
-        }),
-      );
-    }
-  }
-
-  // ---------------------------------------------------------------------
   // Unmarked machines
   // ---------------------------------------------------------------------
 
@@ -371,56 +317,6 @@ export class ExercitiumSettingsTab extends PluginSettingTab {
             await this.plugin.setUnmarkedGym(value);
           }),
       );
-  }
-
-  // ---------------------------------------------------------------------
-  // Trigger Cardio Week today
-  // ---------------------------------------------------------------------
-
-  private renderCardioWeekSection(root: HTMLElement): void {
-    root.createEl("h3", { text: "Trigger Cardio Week" });
-    root.createEl("p", {
-      text: "Marks today as a Cardio Week session. The derived 7-day cardio window starts from the first flagged day — repeat this each day you want counted, or log through the Altar after this.",
-      cls: "setting-item-description",
-    });
-
-    new Setting(root).addButton((btn) =>
-      btn
-        .setButtonText("Start Cardio Week today")
-        .onClick(async () => {
-          const today = new Date().toISOString().slice(0, 10);
-          try {
-            const adapter = new ObsidianVaultAdapter(this.plugin.app);
-            const existing = await loadAllSessions(adapter);
-            if (existing.some((s) => s.date === today)) {
-              new Notice(
-                `A session already exists for ${today}. Edit or delete it first.`,
-                8000,
-              );
-              return;
-            }
-            const session: SessionFile = {
-              date: today,
-              rotationPosition: null,
-              rotationSlot: "cardio",
-              isCardioWeek: true,
-              sleepHours: null,
-              bodyweightKg: null,
-              cardioMinutes: null,
-              cardioType: null,
-              cleanseType: null,
-              exercises: [],
-              notes: "Cardio Week decreed manually from settings.",
-            };
-            await saveSession(adapter, session);
-            new Notice(
-              "Cardio Week decreed. THE PENITENT MUST REST.",
-            );
-          } catch (e) {
-            new Notice(`Failed to start Cardio Week: ${String(e)}`, 8000);
-          }
-        }),
-    );
   }
 
   // ---------------------------------------------------------------------

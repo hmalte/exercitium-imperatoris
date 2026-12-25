@@ -13,14 +13,11 @@ import {
   addDays,
   daysBetween,
   isInLeaveOfAbsence,
-  deriveCardioWeekRanges,
   sessionsInRange,
   effectiveWindow,
   isInStreakOn,
   computeCurrentStreak,
   bestStreakEver,
-  weeksOfTrainingSinceLastDeload,
-  isCardioWeekDue,
   nextRotationPosition,
   type Session,
   type LoA,
@@ -28,21 +25,19 @@ import {
 
 // Tiny factory helpers to keep test data readable.
 function sess(date: string, pos: number): Session {
-  return { date, isCardioWeek: false, rotationPosition: pos };
+  return { date, rotationPosition: pos };
 }
-function cardio(date: string): Session {
-  return { date, isCardioWeek: true, rotationPosition: null };
-}
+
 // A freestyle session: trained off-plan, so no rotation position, but a
-// genuine training day and not a deload.
+// genuine training day.
 function freestyle(date: string): Session {
-  return { date, isCardioWeek: false, rotationPosition: null };
+  return { date, rotationPosition: null };
 }
 // A standalone cardio session ("The Lungs Alone"): a real training day that
-// deliberately carries no rotation position, and — unlike a Cardio Week — is
-// not a deload.
+// deliberately carries no rotation position. Identical on the wire to a
+// freestyle day; both are named so each test reads as what it means.
 function standaloneCardio(date: string): Session {
-  return { date, isCardioWeek: false, rotationPosition: null };
+  return { date, rotationPosition: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -116,41 +111,6 @@ describe("isInLeaveOfAbsence", () => {
 // Cardio Week derivation
 // ---------------------------------------------------------------------------
 
-describe("deriveCardioWeekRanges", () => {
-  it("returns no ranges when there are no cardio sessions", () => {
-    expect(deriveCardioWeekRanges([sess("2026-04-01", 0)])).toEqual([]);
-  });
-  it("turns a single cardio session into a 7-day range", () => {
-    expect(deriveCardioWeekRanges([cardio("2026-04-06")])).toEqual([
-      { start: "2026-04-06", end: "2026-04-12" },
-    ]);
-  });
-  it("groups consecutive cardio sessions into one range", () => {
-    const ranges = deriveCardioWeekRanges([
-      cardio("2026-04-06"),
-      cardio("2026-04-08"),
-      cardio("2026-04-10"),
-    ]);
-    expect(ranges).toEqual([{ start: "2026-04-06", end: "2026-04-12" }]);
-  });
-  it("splits cardio sessions more than 7 days apart into separate ranges", () => {
-    const ranges = deriveCardioWeekRanges([
-      cardio("2026-03-01"),
-      cardio("2026-03-03"),
-      cardio("2026-04-12"),
-      cardio("2026-04-14"),
-    ]);
-    expect(ranges).toEqual([
-      { start: "2026-03-01", end: "2026-03-07" },
-      { start: "2026-04-12", end: "2026-04-18" },
-    ]);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Ranges and windows
-// ---------------------------------------------------------------------------
-
 describe("sessionsInRange", () => {
   const sessions = [
     sess("2026-04-10", 0),
@@ -208,13 +168,15 @@ describe("isInStreakOn", () => {
   it("returns false for a lone session", () => {
     expect(isInStreakOn("2026-04-19", [sess("2026-04-19", 0)], [])).toBe(false);
   });
-  it("does not count cardio-week sessions toward the streak threshold", () => {
+  it("counts a cardio-only day toward the streak threshold", () => {
+    // Every logged day is a day the user showed up. Three of them inside the
+    // window is a streak whatever was done on them.
     const sessions = [
       sess("2026-04-15", 0),
       sess("2026-04-17", 1),
-      cardio("2026-04-19"),
+      standaloneCardio("2026-04-19"),
     ];
-    expect(isInStreakOn("2026-04-19", sessions, [])).toBe(false);
+    expect(isInStreakOn("2026-04-19", sessions, [])).toBe(true);
   });
   it("extends the window past LoA days so 4 scattered sessions still qualify", () => {
     // 4 sessions across 15 calendar days, but the window skips LoA days so
@@ -312,94 +274,6 @@ describe("bestStreakEver", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Deload counter
-// ---------------------------------------------------------------------------
-
-describe("weeksOfTrainingSinceLastDeload", () => {
-  it("returns 0 when there are no sessions yet", () => {
-    expect(weeksOfTrainingSinceLastDeload([], [], "2026-04-19")).toBe(0);
-  });
-
-  it("counts weeks starting the day after the last cardio week ends", () => {
-    // Cardio week spans 03-01..03-07 (derived from sessions). Counter starts
-    // on 03-08. Days 03-08 through 04-19 inclusive = 43 days = 6 weeks floor.
-    const sessions = [cardio("2026-03-01"), cardio("2026-03-03")];
-    expect(weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19")).toBe(6);
-  });
-
-  it("counts from the first session when no cardio week has happened yet", () => {
-    const sessions = [sess("2026-04-05", 0)];
-    // 04-05 through 04-19 inclusive = 15 days = 2 weeks floor.
-    expect(weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19")).toBe(2);
-  });
-
-  it("excludes LoA days from the week count", () => {
-    // First session 03-01, today 04-19 = 50 calendar days inclusive.
-    // LoA 03-10..04-09 = 31 days excluded. Remaining = 19 days = 2 weeks.
-    const sessions = [sess("2026-03-01", 0)];
-    const loas = [{ start: "2026-03-10", end: "2026-04-09" }];
-    expect(weeksOfTrainingSinceLastDeload(sessions, loas, "2026-04-19")).toBe(2);
-  });
-
-  // A declared block start exists so the counter can be reset without
-  // falsifying session files as rest days.
-  it("counts from a declared block start instead of the last deload", () => {
-    const sessions = [cardio("2026-03-01"), sess("2026-03-20", 0)];
-    // Without the declaration the counter runs from 03-08 (6 weeks by 04-19).
-    expect(weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19")).toBe(6);
-    // Declared 04-13: 04-13..04-19 inclusive = 7 days = 1 week.
-    expect(
-      weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19", "2026-04-13"),
-    ).toBe(1);
-  });
-
-  it("reads 0 weeks on the day a block is declared", () => {
-    const sessions = [sess("2026-03-01", 0)];
-    expect(
-      weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19", "2026-04-19"),
-    ).toBe(0);
-  });
-
-  // The declaration is a floor, not an override: a deload observed after it
-  // must still reset the counter the ordinary way.
-  it("lets a later real deload supersede the declared block start", () => {
-    const sessions = [sess("2026-03-01", 0), cardio("2026-04-10")];
-    // Deload range 04-10..04-16, so the counter starts 04-17: 3 days = 0 weeks.
-    expect(
-      weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19", "2026-04-01"),
-    ).toBe(0);
-  });
-
-  it("ignores a block start that predates the last deload", () => {
-    const sessions = [cardio("2026-03-01")];
-    // Counter still runs from 03-08 — 43 days to 04-19 = 6 weeks.
-    expect(
-      weeksOfTrainingSinceLastDeload(sessions, [], "2026-04-19", "2026-01-01"),
-    ).toBe(6);
-  });
-});
-
-describe("isCardioWeekDue", () => {
-  it("is false at 5 weeks of training", () => {
-    // Starting 03-16, today 04-19 = 35 days = 5 weeks.
-    const sessions = [sess("2026-03-16", 0)];
-    expect(isCardioWeekDue(sessions, [], "2026-04-19")).toBe(false);
-  });
-  it("is true at 6 weeks of training", () => {
-    // Starting 03-09, today 04-19 = 42 days = 6 weeks.
-    const sessions = [sess("2026-03-09", 0)];
-    expect(isCardioWeekDue(sessions, [], "2026-04-19")).toBe(true);
-  });
-  it("is false again once a new block is declared", () => {
-    const sessions = [sess("2026-03-09", 0)];
-    expect(isCardioWeekDue(sessions, [], "2026-04-19")).toBe(true);
-    expect(isCardioWeekDue(sessions, [], "2026-04-19", "2026-04-19")).toBe(
-      false,
-    );
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Rotation
 // ---------------------------------------------------------------------------
 
@@ -413,11 +287,13 @@ describe("nextRotationPosition", () => {
   it("wraps from the last slot back to position 0", () => {
     expect(nextRotationPosition([sess("2026-04-18", 4)])).toBe(0);
   });
-  it("ignores cardio-week sessions so rotation resumes after deload", () => {
+  it("ignores sessions carrying no rotation position", () => {
+    // Cardio-only and freestyle days are real training but deliberately do
+    // not move the rotation, so the queued day is still queued afterwards.
     const sessions = [
       sess("2026-04-10", 2),
-      cardio("2026-04-12"),
-      cardio("2026-04-14"),
+      standaloneCardio("2026-04-12"),
+      freestyle("2026-04-14"),
     ];
     expect(nextRotationPosition(sessions)).toBe(3);
   });
@@ -449,13 +325,12 @@ describe("nextRotationPosition", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Standalone cardio vs Cardio Week
+// Sessions that do not move the rotation
 // ---------------------------------------------------------------------------
 //
-// The two look similar on disk (both carry rotation_slot: cardio) and are
-// distinguished only by `isCardioWeek`. That flag is load-bearing: it decides
-// whether the day resets the six-weekly deload counter and whether the Altar
-// declares the rotation asleep. These pin the distinction.
+// Freestyle and cardio-only days are real training that deliberately leaves
+// the queued rotation day queued. These pin both halves of that contract:
+// counted for the streak, invisible to the rotation.
 
 describe("freestyle sessions", () => {
   // The whole contract of the mode: it must not cost you the day the
@@ -505,41 +380,20 @@ describe("freestyle sessions", () => {
       isInStreakOn("2026-04-19", [sessions[0], sessions[2]], []),
     ).toBe(false);
   });
-
-  it("is not treated as a deload", () => {
-    expect(deriveCardioWeekRanges([freestyle("2026-04-19")])).toEqual([]);
-  });
 });
 
-describe("standalone cardio is not a deload", () => {
-  it("does not create a cardio-week range", () => {
+describe("standalone cardio counts as a training day", () => {
+  it("counts toward the streak", () => {
+    const sessions = [
+      standaloneCardio("2026-04-17"),
+      sess("2026-04-18", 1),
+      sess("2026-04-19", 2),
+    ];
+    expect(isInStreakOn("2026-04-19", sessions, [])).toBe(true);
+  });
+
+  it("does not advance the rotation", () => {
     const sessions = [sess("2026-04-18", 1), standaloneCardio("2026-04-19")];
-    expect(deriveCardioWeekRanges(sessions)).toEqual([]);
-  });
-
-  it("does not reset the weeks-since-deload counter", () => {
-    // Eight weeks of training, with a standalone cardio day dropped in the
-    // middle. If it counted as a deload, the counter would restart there and
-    // the user would never be told a real deload is due.
-    const sessions: Session[] = [];
-    for (let w = 0; w < 8; w++) {
-      sessions.push(sess(addDays("2026-01-05", w * 7), w % 3));
-    }
-    sessions.push(standaloneCardio("2026-02-11"));
-    const today = "2026-03-02";
-    expect(weeksOfTrainingSinceLastDeload(sessions, [], today)).toBe(
-      weeksOfTrainingSinceLastDeload(
-        sessions.filter((s) => s.rotationPosition !== null),
-        [],
-        today,
-      ),
-    );
-  });
-
-  it("still leaves a real cardio week counting as a deload", () => {
-    const sessions = [sess("2026-04-18", 1), cardio("2026-04-19")];
-    expect(deriveCardioWeekRanges(sessions)).toEqual([
-      { start: "2026-04-19", end: "2026-04-25" },
-    ]);
+    expect(nextRotationPosition(sessions)).toBe(2);
   });
 });

@@ -6,7 +6,6 @@
 //   3. Encumbrance Lifted Off Soul  — weekly volume stacked by muscle group
 //   4. Astartes Aspiration          — estimated 1RM progression per lift
 //   5. Days of Glory                — streak ribbon with LoA shading
-//   6. Week of Praise               — Cardio Week (deload) timeline
 //
 // This file owns the shared state: data loading, error boundary, time
 // window toggle, and the grid layout. Each panel reads what it needs from
@@ -38,7 +37,6 @@ import { Hibernation } from "./codex/Hibernation";
 import { EncumbranceLifted } from "./codex/EncumbranceLifted";
 import { AstartesAspiration } from "./codex/AstartesAspiration";
 import { DaysOfGlory } from "./codex/DaysOfGlory";
-import { WeekOfPraise } from "./codex/WeekOfPraise";
 import { BackBar } from "./BackBar";
 
 // ---------------------------------------------------------------------------
@@ -240,9 +238,6 @@ function CodexAppInner({
         <DaysOfGlory {...common} />
       </Panel>
 
-      <Panel title="Week of Praise" subtitle="Cardio weeks decreed and completed.">
-        <WeekOfPraise {...common} />
-      </Panel>
     </div>
   );
 }
