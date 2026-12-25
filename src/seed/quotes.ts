@@ -42,7 +42,7 @@
 // Quote text is verbatim. Whitespace was normalised and nothing else; if a
 // line reads oddly, that is how it is published.
 
-// 59 lines.
+// 57 lines.
 export const SEED_PRO_EMPEROR_QUOTES: string[] = [
   "A dedicated life may reach the end of infinity.",
   "Brave are they who know everything yet fear nothing.",
@@ -52,7 +52,6 @@ export const SEED_PRO_EMPEROR_QUOTES: string[] = [
   "Hard work conquers everything.",
   "In the darkest of moments, the Emperor’s light shines brightest.",
   "Know your destination before you set out",
-  "Know your duty!",
   "Labour long in his sight.",
   "Losses are acceptable. Failure is not.",
   "Nothing of value was earned without pain.",
@@ -62,7 +61,6 @@ export const SEED_PRO_EMPEROR_QUOTES: string[] = [
   "Prayer cleanses the soul, but pain cleanses the body",
   "Pure in body, pure in heart",
   "Reach out to embrace the glories that will come",
-  "Rejoice in service!",
   "Success is commemorated. Failure merely remembered.",
   "The industrious may escape death.",
   "The same hammer that shatters the glass, forges the steel.",
@@ -105,7 +103,7 @@ export const SEED_PRO_EMPEROR_QUOTES: string[] = [
   "Pain is an illusion of the senses, despair an illusion of the mind.",
 ];
 
-// 84 lines.
+// 82 lines.
 export const SEED_DISAVOWAL_QUOTES: string[] = [
   "A coward’s only reward is to live in fear another day.",
   "A moment of laxity spawns a lifetime of heresy.",
@@ -167,10 +165,8 @@ export const SEED_DISAVOWAL_QUOTES: string[] = [
   "Be grateful of your Master's favour!",
   "Be strong in your ignorance.",
   "Blessed is the mind too small for doubt.",
-  "Cease and repent!",
   "Compromise is akin to treachery.",
   "Contemplation is the womb of treachery.",
-  "Examine your thoughts!",
   "In doubt, avert thine eyes",
   "Innocence proves nothing",
   "It is not the Horror of War that troubles me but the Unseen Horrors of Peace.",

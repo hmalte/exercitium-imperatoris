@@ -44,6 +44,19 @@
 // rather than real filenames, which is why the category parser accepts both
 // forms.
 //
+// SECOND TEST, applied after the first: strip the speaker's name. If the line
+// still says something, it stays. If it does not, it was a contentless bark and
+// it is gone - the bare acknowledgements ("Check - done.", "Easily done."), the
+// generic exhortations ("Try harder!", "Not enough!", "Bring it on!") and the
+// interchangeable thanks ("I owe you one.", "You have my thanks."). They are
+// filler: they fire a card that tells the user nothing they did not already
+// know from the card's own heading.
+//
+// What survives that test carries an image ("Hydraulics... are... failing."), an
+// idea ("Pain... cleanses the body!"), or a stance only that character would
+// take ("Took you long enough!", "You delegate this menial task to me?").
+// Marazhai keeps one PAIN line of four for exactly this reason.
+//
 // Also cut: anything turning on ship or plot nouns, pointing-at-scenery lines,
 // near-duplicates of a line already kept, and lines whose transcription is
 // visibly wrong ("Fear preceeds me."). Those are spoken lines, so there is no
@@ -82,25 +95,17 @@ export type CompanionQuotes = {
 
 export const SEED_COMPANION_QUOTES: CompanionQuotes = {
   workout_complete: [
-    { text: "An expected result.", character: "Abelard" },
     { text: "Compared to naval service, that was barely a challenge.", character: "Abelard" },
     { text: "Nothing's impossible for this old officer.", character: "Abelard" },
     { text: "Experience - nothing matters more.", character: "Abelard" },
-    { text: "Never doubt me.", character: "Argenta" },
     { text: "I better myself through my service.", character: "Argenta" },
     { text: "Duty prevails.", character: "Argenta" },
     { text: "The Emperor favors me today.", character: "Argenta" },
     { text: "I... I did it?", character: "Cassia" },
     { text: "I've read about this!", character: "Cassia" },
-    { text: "As it should be.", character: "Cassia" },
     { text: "My house would be proud of me.", character: "Cassia" },
-    { text: "Easily done.", character: "Heinrix" },
     { text: "That was a problem for you?", character: "Heinrix" },
     { text: "Hm! The premonition runs true!", character: "Idira" },
-    { text: "That wasn't so difficult.", character: "Idira" },
-    { text: "One and it's done!", character: "Jae" },
-    { text: "Aaaand, done!", character: "Jae" },
-    { text: "My pleasure.", character: "Jae" },
     { text: "A job for me!", character: "Jae" },
     { text: "Just as I was taught.", character: "Kibellah" },
     { text: "Just as He ordained.", character: "Kibellah" },
@@ -112,15 +117,12 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "Operation successful.", character: "Pasqal" },
     { text: "My success is an irrefutable certainty.", character: "Pasqal" },
     { text: "Not a problem for a proctor.", character: "Solomorne" },
-    { text: "Check - done.", character: "Solomorne" },
-    { text: "Easy.", character: "Solomorne" },
     { text: "A Space Wolf never fails in their duty!", character: "Ulfar" },
     { text: "Both strong and wise is Ulfar!", character: "Ulfar" },
     { text: "Centuries of service and practice!", character: "Ulfar" },
     { text: "Was this supposed to be a challenge?", character: "Ulfar" },
     { text: "Too hard for a simple mon-keigh?", character: "Yrliet" },
     { text: "My success was inevitable.", character: "Yrliet" },
-    { text: "A trivial task.", character: "Yrliet" },
   ],
   ten_sets_muscle: [
     { text: "Ugh... Pain and duty go hand in hand!", character: "Abelard" },
@@ -129,11 +131,8 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "My ears are ringing!", character: "Abelard" },
     { text: "Ugh! Just a minor setback.", character: "Abelard" },
     { text: "I'm not injured... I'm enraged!", character: "Argenta" },
-    { text: "I will... endure!", character: "Argenta" },
     { text: "Pain... cleanses the body!", character: "Argenta" },
     { text: "My faith shields me!", character: "Argenta" },
-    { text: "It's... nothing!", character: "Argenta" },
-    { text: "Emperor, deliver us!", character: "Cassia" },
     { text: "Gha! I won't go down easy!", character: "Heinrix" },
     { text: "Gha! Scorn the pain!", character: "Heinrix" },
     { text: "Gh.. Focus, von Calox, focus!", character: "Heinrix" },
@@ -142,10 +141,7 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "Ugh... Too bad I never leave debts unpaid.", character: "Jae" },
     { text: "I feel nothing, fear nothing!", character: "Kibellah" },
     { text: "I will not die in dishonor!", character: "Kibellah" },
-    { text: "Not enough!", character: "Marazhai" },
     { text: "Ugh, I am not a vessel for pain - I am its master!", character: "Marazhai" },
-    { text: "Try harder!", character: "Marazhai" },
-    { text: "Bring it on!", character: "Marazhai" },
     { text: "Damage is... negligible.", character: "Pasqal" },
     { text: "Ugh... Martyrdom is a reward.", character: "Pasqal" },
     { text: "Suffering... is part of the trial.", character: "Pasqal" },
@@ -153,7 +149,6 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "Another scar for my collection.", character: "Solomorne" },
     { text: "Arbitrators are made of plasteel!", character: "Solomorne" },
     { text: "Orders supersede pain.", character: "Solomorne" },
-    { text: "Is that all you've got?", character: "Ulfar" },
   ],
   fifteen_sets_muscle: [
     { text: "Not my worst day... yet.", character: "Abelard" },
@@ -166,8 +161,6 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "Don't you need a breathing navigator?", character: "Cassia" },
     { text: "My heart still beats.", character: "Cassia" },
     { text: "I'll channel my pain into anger!", character: "Heinrix" },
-    { text: "I won't die here!", character: "Heinrix" },
-    { text: "I can... make it!", character: "Heinrix" },
     { text: "Agh! I've never felt pain like this!", character: "Idira" },
     { text: "I... Feel cold...", character: "Idira" },
     { text: "Ugh, I definitely need a drink - or a medikit.", character: "Jae" },
@@ -188,37 +181,29 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
   ],
   five_cardio_month: [
     { text: "The sooner we start...", character: "Abelard" },
-    { text: "Marching on.", character: "Abelard" },
     { text: "Ugh... This master-crafted patellar augment is not fit for a servitor.", character: "Abelard" },
     { text: "A nice little stroll.", character: "Abelard" },
     { text: "Light of Terra, guide our way.", character: "Abelard" },
-    { text: "Onward.", character: "Argenta" },
     { text: "Blessed be the road that we take.", character: "Argenta" },
     { text: "What deeds await us?", character: "Argenta" },
-    { text: "Let's proceed.", character: "Argenta" },
     { text: "The light of Terra shines for us.", character: "Argenta" },
     { text: "Carry the Emperor's will as your torch.", character: "Argenta" },
     { text: "The world is full of colors I've never seen before!", character: "Cassia" },
     { text: "I've never wandered so much before!", character: "Cassia" },
     { text: "It is my destiny to traverse the unknown!", character: "Cassia" },
     { text: "We have no time to lose!", character: "Heinrix" },
-    { text: "My mind is focused.", character: "Heinrix" },
     { text: "I love to lead!", character: "Jae" },
     { text: "Where's the profit in this?", character: "Jae" },
     { text: "Every day - a new opportunity!", character: "Jae" },
     { text: "Another step. Another thread.", character: "Kibellah" },
     { text: "Death walks with me.", character: "Kibellah" },
-    { text: "Follow my steps.", character: "Kibellah" },
     { text: "No sleep, no rest. Only duty, only death.", character: "Kibellah" },
     { text: "I hate this tiresome lull!", character: "Marazhai" },
     { text: "Keep up! Or be left behind.", character: "Marazhai" },
     { text: "Calculating optimal route.", character: "Pasqal" },
     { text: "Locomotives are fully operational.", character: "Pasqal" },
     { text: "Activating Motive Force reserves.", character: "Pasqal" },
-    { text: "I'm on my way.", character: "Solomorne" },
-    { text: "Moving out.", character: "Solomorne" },
     { text: "Heavy is the gait of the Wolf.", character: "Ulfar" },
-    { text: "I come.", character: "Ulfar" },
     { text: "I forge a path through the sagas.", character: "Ulfar" },
     { text: "I'm on the hunt.", character: "Ulfar" },
     { text: "I follow my own path.", character: "Yrliet" },
@@ -250,21 +235,14 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "House Orsellio thanks you.", character: "Cassia" },
     { text: "Ah... I can see bright colors again!", character: "Cassia" },
     { text: "Your assistance is much appreciated.", character: "Heinrix" },
-    { text: "You have my thanks.", character: "Heinrix" },
-    { text: "I needed that.", character: "Heinrix" },
-    { text: "Phew. Thank you.", character: "Idira" },
-    { text: "I owe you one.", character: "Idira" },
-    { text: "Phew... Just in time!", character: "Idira" },
     { text: "Guess I'm still alive!", character: "Jae" },
     { text: "Gh... Thank you, shereen.", character: "Jae" },
-    { text: "I owe you a debt.", character: "Jae" },
     { text: "Though I give Thee my blood and my pain, Thou has ordained that I shall live.", character: "Kibellah" },
     { text: "Took you long enough!", character: "Marazhai" },
     { text: "Better than nothing.", character: "Marazhai" },
     { text: "Integrity factor increased.", character: "Pasqal" },
     { text: "We function as one.", character: "Pasqal" },
     { text: "My frail organics required it.", character: "Pasqal" },
-    { text: "Just in time.", character: "Solomorne" },
     { text: "Stitching me up? Thanks.", character: "Solomorne" },
     { text: "Ready to get back to duty.", character: "Solomorne" },
     { text: "Agh... No medicae needed. Just give me some mjod.", character: "Ulfar" },
@@ -277,7 +255,6 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
   five_session_week: [
     { text: "I have missed this feeling!", character: "Abelard" },
     { text: "Another victory for the von Valancius dynasty!", character: "Abelard" },
-    { text: "A worthy deed!", character: "Argenta" },
     { text: "Blessed are the faithful!", character: "Argenta" },
     { text: "No one can outmaneuver House Orsellio.", character: "Cassia" },
     { text: "They pale before our mastery of the void.", character: "Cassia" },
