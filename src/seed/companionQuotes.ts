@@ -11,30 +11,44 @@
 //
 // Every line here is a verbatim Rogue Trader barks transcription, mapped from
 // the in-game reaction category whose MOOD matches the trigger:
-//   workout_complete    <- CHECKSUCCESSFUL  (a thing was done, competently)
-//   ten_sets_muscle     <- CRITICALHIT      (one target, hit very hard)
-//   fifteen_sets_muscle <- ENEMYMASSDEATH   (the same, escalated)
-//   five_cardio_month   <- MOVEINEXPLORATION(walking, travelling, marching)
-//   three_session_week  <- BEINGHEALED      (gratitude for what you did)
-//   five_session_week   <- WINSPACECOMBAT   (an outright victory)
-//   rare_companion      <- WINSPACECOMBAT   (one reserved line per voice)
+//   workout_complete    <- CHECKSUCCESSFUL (a thing was done, competently)
+//   ten_sets_muscle     <- PAIN            (defiance under strain)
+//   fifteen_sets_muscle <- LOWHEALTH       (spent, and still standing)
+//   five_cardio_month   <- MOVEINEXPLORATION (walking, marching, going on)
+//   three_session_week  <- BEINGHEALED     (gratitude for what you did)
+//   five_session_week   <- WINSPACECOMBAT  (an outright victory)
+//   rare_companion      <- WINSPACECOMBAT  (one reserved line per voice)
 //
-// Non-verbal grunt categories and bracketed stage directions are excluded.
-// All thirteen companions are represented. Trazyn is gone: he has no voice
-// set in the game, so every line of his would have had to be invented, which
-// is the thing this pass removes. Three of the thirteen voice tabs label their
-// rows with guessed designations rather than real filenames, which is why the
-// category parser accepts both forms.
-// Cut by hand from the raw categories: enemy-directed taunts that need a
-// target in the room, order acknowledgements ("Whatever you wish."),
-// pointing-at-scenery lines, anything turning on ship or plot nouns, and
-// near-duplicates of a line already kept.
+// The volume triggers used to draw on CRITICALHIT and ENEMYMASSDEATH. That was
+// wrong and it is the main thing this revision fixes. Those are kill barks:
+// most of them name a victim ("I see you gasping in crimson!", "Right to
+// post-mortem servitorisation - denied"), and over ten sets of lateral raises
+// they are nonsense. PAIN and LOWHEALTH are what a hard volume day actually
+// feels like, and they read correctly with no victim in the room: "Pain...
+// cleanses the body!", "Hydraulics... are... failing.", "Not enough!",
+// "Try harder!".
 //
-// Also cut: lines whose transcription is visibly wrong ("Fear preceeds me.",
-// "Looking for a hidden cash?"). These are spoken lines, so there is no
+// THE TEST EVERY LINE MUST PASS: read it as the companion speaking to you, in
+// the moment the achievement fires. If it only parses with a gun in their hand
+// or an enemy in front of them, it is cut. This removed roughly a third of the
+// pool, including every line that explains HOW via an in-game faculty
+// (prescience, the Machine God's insight) rather than reacting to the work.
+//
+// Twelve companions. Eogunn is gone: his barks are almost all Mechanicus
+// machine-maintenance flavour, and lines like "Diverting Motive Force to
+// anti-grav generators" describe servicing a vehicle, not finishing a
+// workout. Trazyn is gone too, for the opposite reason - he has no voice set
+// in the game, so every line of his would have had to be invented.
+//
+// Three of the thirteen voice tabs label their rows with guessed designations
+// rather than real filenames, which is why the category parser accepts both
+// forms.
+//
+// Also cut: anything turning on ship or plot nouns, pointing-at-scenery lines,
+// near-duplicates of a line already kept, and lines whose transcription is
+// visibly wrong ("Fear preceeds me."). Those are spoken lines, so there is no
 // canonical spelling to restore and no way to verify a correction from the
-// sheet alone — silently fixing them would be writing them. Cut is honest;
-// corrected is invented.
+// sheet alone. Cut is honest; corrected is invented.
 
 export type CompanionQuote = {
   text: string;
@@ -80,15 +94,10 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "I've read about this!", character: "Cassia" },
     { text: "As it should be.", character: "Cassia" },
     { text: "My house would be proud of me.", character: "Cassia" },
-    { text: "The Machine God was benevolent to me.", character: "Eogunn" },
-    { text: "Wisdom is a catalyst for knowledge. I possess both.", character: "Eogunn" },
-    { text: "Trivial. As I prognosticated.", character: "Eogunn" },
     { text: "Easily done.", character: "Heinrix" },
     { text: "That was a problem for you?", character: "Heinrix" },
-    { text: "The Inquisition taught me many things.", character: "Heinrix" },
     { text: "Hm! The premonition runs true!", character: "Idira" },
     { text: "That wasn't so difficult.", character: "Idira" },
-    { text: "The whispers told me how.", character: "Idira" },
     { text: "One and it's done!", character: "Jae" },
     { text: "Aaaand, done!", character: "Jae" },
     { text: "My pleasure.", character: "Jae" },
@@ -102,8 +111,6 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "You delegate this menial task to me?", character: "Marazhai" },
     { text: "Operation successful.", character: "Pasqal" },
     { text: "My success is an irrefutable certainty.", character: "Pasqal" },
-    { text: "This Explorator is blessed with multifunctionality.", character: "Pasqal" },
-    { text: "The Machine God grants me insight.", character: "Pasqal" },
     { text: "Not a problem for a proctor.", character: "Solomorne" },
     { text: "Check - done.", character: "Solomorne" },
     { text: "Easy.", character: "Solomorne" },
@@ -112,71 +119,72 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "Centuries of service and practice!", character: "Ulfar" },
     { text: "Was this supposed to be a challenge?", character: "Ulfar" },
     { text: "Too hard for a simple mon-keigh?", character: "Yrliet" },
-    { text: "I have learned much in my exile.", character: "Yrliet" },
     { text: "My success was inevitable.", character: "Yrliet" },
     { text: "A trivial task.", character: "Yrliet" },
   ],
   ten_sets_muscle: [
-    { text: "Gray hair - sure hand!", character: "Abelard" },
-    { text: "Target well-struck!", character: "Abelard" },
-    { text: "An exemplary strike!", character: "Abelard" },
-    { text: "For you, my Emperor!", character: "Argenta" },
-    { text: "This why I was chosen!", character: "Argenta" },
-    { text: "I see you gasping in crimson!", character: "Cassia" },
-    { text: "Now you avert your eyes!", character: "Cassia" },
-    { text: "Know your place.", character: "Cassia" },
-    { text: "The Omnissiah can unmake both flesh and machine!", character: "Eogunn" },
-    { text: "The Motive Force has guided my hand!", character: "Eogunn" },
-    { text: "The Inquisition sends their regards!", character: "Heinrix" },
-    { text: "Nothing stands against me!", character: "Heinrix" },
-    { text: "Holy Terra, smite your enemies!", character: "Heinrix" },
-    { text: "Ha! Anyone see that?", character: "Idira" },
-    { text: "Just as I foretold!", character: "Idira" },
-    { text: "Never cross a Kasballican.", character: "Jae" },
-    { text: "Whoa! I want a medal for that one.", character: "Jae" },
-    { text: "Jae Heydari - remember the name.", character: "Jae" },
-    { text: "A euphoria of anguish!", character: "Marazhai" },
-    { text: "Vulnerability analysis successful.", character: "Pasqal" },
-    { text: "I venerate you, machine spirit!", character: "Pasqal" },
-    { text: "Combat is an equation. Your life is a negligible variable.", character: "Pasqal" },
-    { text: "The arbitrator judges.", character: "Solomorne" },
-    { text: "I've become the Allfather's worthy instrument!", character: "Ulfar" },
-    { text: "My hand is thunder! My strike is ruin!", character: "Ulfar" },
-    { text: "No weakness is hidden from my sight!", character: "Yrliet" },
-    { text: "Fortune favors the swift!", character: "Yrliet" },
-    { text: "Ancestors, guide me!", character: "Yrliet" },
+    { text: "Ugh... Pain and duty go hand in hand!", character: "Abelard" },
+    { text: "I've suffered worse!", character: "Abelard" },
+    { text: "Ugh... Brace yourself, Abelard!", character: "Abelard" },
+    { text: "My ears are ringing!", character: "Abelard" },
+    { text: "Ugh! Just a minor setback.", character: "Abelard" },
+    { text: "I'm not injured... I'm enraged!", character: "Argenta" },
+    { text: "I will... endure!", character: "Argenta" },
+    { text: "Pain... cleanses the body!", character: "Argenta" },
+    { text: "My faith shields me!", character: "Argenta" },
+    { text: "It's... nothing!", character: "Argenta" },
+    { text: "Emperor, deliver us!", character: "Cassia" },
+    { text: "Gha! I won't go down easy!", character: "Heinrix" },
+    { text: "Gha! Scorn the pain!", character: "Heinrix" },
+    { text: "Gh.. Focus, von Calox, focus!", character: "Heinrix" },
+    { text: "Can I... fall back now?", character: "Idira" },
+    { text: "Ghm... Okay, now I'm really riled up!", character: "Jae" },
+    { text: "Ugh... Too bad I never leave debts unpaid.", character: "Jae" },
+    { text: "I feel nothing, fear nothing!", character: "Kibellah" },
+    { text: "I will not die in dishonor!", character: "Kibellah" },
+    { text: "Not enough!", character: "Marazhai" },
+    { text: "Ugh, I am not a vessel for pain - I am its master!", character: "Marazhai" },
+    { text: "Try harder!", character: "Marazhai" },
+    { text: "Bring it on!", character: "Marazhai" },
+    { text: "Damage is... negligible.", character: "Pasqal" },
+    { text: "Ugh... Martyrdom is a reward.", character: "Pasqal" },
+    { text: "Suffering... is part of the trial.", character: "Pasqal" },
+    { text: "Flesh is weak, but iron knows no pain.", character: "Pasqal" },
+    { text: "Another scar for my collection.", character: "Solomorne" },
+    { text: "Arbitrators are made of plasteel!", character: "Solomorne" },
+    { text: "Orders supersede pain.", character: "Solomorne" },
+    { text: "Is that all you've got?", character: "Ulfar" },
   ],
   fifteen_sets_muscle: [
-    { text: "Dominance achieved!", character: "Abelard" },
-    { text: "Like the aftermath of an orbital strike!", character: "Abelard" },
-    { text: "The more the better!", character: "Abelard" },
-    { text: "I am the tempest!", character: "Argenta" },
-    { text: "The impure cannot escape their fate!", character: "Argenta" },
-    { text: "Cleanse and purify!", character: "Argenta" },
-    { text: "Witness the fury of House Orsellio!", character: "Cassia" },
-    { text: "Now you're clad in scarlet!", character: "Cassia" },
-    { text: "Face the navigator's might!", character: "Cassia" },
-    { text: "Rite of vivisection deemed completed.", character: "Eogunn" },
-    { text: "For the Throne guides my hand!", character: "Heinrix" },
-    { text: "Inelegant, yet effective!", character: "Heinrix" },
-    { text: "Let them fear!", character: "Heinrix" },
-    { text: "Fear me!", character: "Idira" },
-    { text: "Their voices will join my whispering choir!", character: "Idira" },
-    { text: "This is why you need me!", character: "Jae" },
-    { text: "One foe or a hundred - I will kill them all!", character: "Kibellah" },
-    { text: "A tribute to the Undying Emperor!", character: "Kibellah" },
-    { text: "Let Thy blade be drenched in blood, and Thy blessing flow through my veins!", character: "Kibellah" },
-    { text: "Hha... Exhilarating!", character: "Marazhai" },
-    { text: "Hha... What a sinister spectacle!", character: "Marazhai" },
-    { text: "This is not a battle, but an execution.", character: "Pasqal" },
-    { text: "I will enshrine the memory of this righteous moment.", character: "Pasqal" },
-    { text: "Right to post-mortem servitorisation - denied.", character: "Pasqal" },
-    { text: "No mercy!", character: "Solomorne" },
-    { text: "The hand of punishment takes its due!", character: "Solomorne" },
-    { text: "The Wolf of the Red Moon will feast!", character: "Ulfar" },
-    { text: "The universe takes the lives it gave!", character: "Yrliet" },
-    { text: "Inferior vermin!", character: "Yrliet" },
-    { text: "Isha will cry no tears for you!", character: "Yrliet" },
+    { text: "Not my worst day... yet.", character: "Abelard" },
+    { text: "Ugh... Time to... prove my mettle!", character: "Abelard" },
+    { text: "I would revert to more conservative tactics.", character: "Abelard" },
+    { text: "I need your aegis, oh Emperor!", character: "Argenta" },
+    { text: "My soul shall become like fire!", character: "Argenta" },
+    { text: "From the ashes I will rise!", character: "Argenta" },
+    { text: "Ah... This is just... Too much for me.", character: "Cassia" },
+    { text: "Don't you need a breathing navigator?", character: "Cassia" },
+    { text: "My heart still beats.", character: "Cassia" },
+    { text: "I'll channel my pain into anger!", character: "Heinrix" },
+    { text: "I won't die here!", character: "Heinrix" },
+    { text: "I can... make it!", character: "Heinrix" },
+    { text: "Agh! I've never felt pain like this!", character: "Idira" },
+    { text: "I... Feel cold...", character: "Idira" },
+    { text: "Ugh, I definitely need a drink - or a medikit.", character: "Jae" },
+    { text: "Gh, did my luck finally run out?", character: "Jae" },
+    { text: "Looks like I need more augmentations.", character: "Jae" },
+    { text: "Agh! A broken blade has no use!", character: "Kibellah" },
+    { text: "Ugh! Death whispers my name.", character: "Kibellah" },
+    { text: "I will hold on to my rage!", character: "Marazhai" },
+    { text: "Savor this pain! Fuel the rage.", character: "Marazhai" },
+    { text: "Integrity failure detected.", character: "Pasqal" },
+    { text: "Hydraulics... are... failing.", character: "Pasqal" },
+    { text: "The flesh betrays me!", character: "Pasqal" },
+    { text: "It's time... to regroup.", character: "Solomorne" },
+    { text: "I've been given no order to die!", character: "Solomorne" },
+    { text: "Gha! It's just a scratch!", character: "Ulfar" },
+    { text: "Ugh... Do not... give into emotions...", character: "Yrliet" },
+    { text: "My exile... has not ended yet!", character: "Yrliet" },
   ],
   five_cardio_month: [
     { text: "The sooner we start...", character: "Abelard" },
@@ -190,49 +198,29 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "Let's proceed.", character: "Argenta" },
     { text: "The light of Terra shines for us.", character: "Argenta" },
     { text: "Carry the Emperor's will as your torch.", character: "Argenta" },
-    { text: "I will chart a course for you.", character: "Cassia" },
     { text: "The world is full of colors I've never seen before!", character: "Cassia" },
-    { text: "How can one find the right way without His light?", character: "Cassia" },
     { text: "I've never wandered so much before!", character: "Cassia" },
     { text: "It is my destiny to traverse the unknown!", character: "Cassia" },
-    { text: "Diverting Motive Force to anti-grav generators.", character: "Eogunn" },
-    { text: "Fascinating! Let's take a look.", character: "Eogunn" },
-    { text: "The Omnissiah guides me!", character: "Eogunn" },
-    { text: "Anything to advance the Quest for Knowledge.", character: "Eogunn" },
     { text: "We have no time to lose!", character: "Heinrix" },
     { text: "My mind is focused.", character: "Heinrix" },
-    { text: "Tread carefully, Rogue Trader.", character: "Heinrix" },
-    { text: "I'll take it from here.", character: "Heinrix" },
-    { text: "I go where whispers lead.", character: "Idira" },
-    { text: "The future is never certain.", character: "Idira" },
     { text: "I love to lead!", character: "Jae" },
     { text: "Where's the profit in this?", character: "Jae" },
     { text: "Every day - a new opportunity!", character: "Jae" },
     { text: "Another step. Another thread.", character: "Kibellah" },
     { text: "Death walks with me.", character: "Kibellah" },
     { text: "Follow my steps.", character: "Kibellah" },
-    { text: "My visions showed this path. And many others.", character: "Kibellah" },
     { text: "No sleep, no rest. Only duty, only death.", character: "Kibellah" },
-    { text: "There's prey to stalk.", character: "Marazhai" },
     { text: "I hate this tiresome lull!", character: "Marazhai" },
     { text: "Keep up! Or be left behind.", character: "Marazhai" },
     { text: "Calculating optimal route.", character: "Pasqal" },
     { text: "Locomotives are fully operational.", character: "Pasqal" },
-    { text: "Litany of reconnaissance recited.", character: "Pasqal" },
     { text: "Activating Motive Force reserves.", character: "Pasqal" },
-    { text: "Looking for possible threats.", character: "Solomorne" },
-    { text: "I'm on lookout.", character: "Solomorne" },
-    { text: "I'll check the perimeter.", character: "Solomorne" },
     { text: "I'm on my way.", character: "Solomorne" },
-    { text: "The Lex prevails.", character: "Solomorne" },
-    { text: "Sweeping the area.", character: "Solomorne" },
     { text: "Moving out.", character: "Solomorne" },
     { text: "Heavy is the gait of the Wolf.", character: "Ulfar" },
     { text: "I come.", character: "Ulfar" },
-    { text: "What lies ahead? An enemy, I hope?", character: "Ulfar" },
     { text: "I forge a path through the sagas.", character: "Ulfar" },
     { text: "I'm on the hunt.", character: "Ulfar" },
-    { text: "Corruption will melt before my wrath.", character: "Ulfar" },
     { text: "I follow my own path.", character: "Yrliet" },
     { text: "Choose your own path.", character: "Yrliet" },
     { text: "I have travelled far darker paths.", character: "Yrliet" },
@@ -242,7 +230,6 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "All clear. Congratulations, Lord Captain!", character: "Abelard" },
     { text: "The Emperor blessed us with victory this day!", character: "Argenta" },
     { text: "Another victory of two great dynasties, Lord Captain!", character: "Cassia" },
-    { text: "Blessed be the Omnissiah and His guidance!", character: "Eogunn" },
     { text: "A commendable victory, Rogue Trader!", character: "Heinrix" },
     { text: "My premonitions never fail me!", character: "Idira" },
     { text: "I knew you were a great Lord Captain, shereen!", character: "Jae" },
@@ -262,9 +249,6 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "I'm... grateful.", character: "Cassia" },
     { text: "House Orsellio thanks you.", character: "Cassia" },
     { text: "Ah... I can see bright colors again!", character: "Cassia" },
-    { text: "Vital functions restored.", character: "Eogunn" },
-    { text: "The Motive Force has invigorated me!", character: "Eogunn" },
-    { text: "My flesh and holy machinery function as one again!", character: "Eogunn" },
     { text: "Your assistance is much appreciated.", character: "Heinrix" },
     { text: "You have my thanks.", character: "Heinrix" },
     { text: "I needed that.", character: "Heinrix" },
@@ -299,15 +283,8 @@ export const SEED_COMPANION_QUOTES: CompanionQuotes = {
     { text: "They pale before our mastery of the void.", character: "Cassia" },
     { text: "Duty and vigilance always prevail.", character: "Heinrix" },
     { text: "The Emperor commands - we act.", character: "Heinrix" },
-    { text: "Got them!", character: "Idira" },
     { text: "Bloody Throne, we did it!", character: "Jae" },
     { text: "Blessed be the righteous fury of the Exalted One!", character: "Jae" },
-    { text: "They fear the darkness!", character: "Kibellah" },
-    { text: "They were destined for defeat - and death.", character: "Kibellah" },
-    { text: "Our technological superiority was obvious.", character: "Pasqal" },
-    { text: "Victory is ours.", character: "Pasqal" },
-    { text: "Exemplary elimination, Rogue Trader.", character: "Solomorne" },
-    { text: "Let us celebrate this victory with a great feast!", character: "Ulfar" },
     { text: "A barbaric display! I'm surprised we survived.", character: "Yrliet" },
     { text: "An unsophisticated victory.", character: "Yrliet" },
   ],

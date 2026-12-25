@@ -1403,14 +1403,10 @@ body.exercitium-active .workspace-leaf.mod-active .workspace-leaf-content {
   color: #e8dfc7;
 }
 
-.exercitium-achievement-attribution {
-  text-align: right;
-  font-family: var(--ex-font-label);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  color: #b0a890;
-  text-transform: uppercase;
-}
+/* Attribution inside the achievement blockquote uses the shared
+   .exercitium-altar-quote-source rule, so companion and historical quotes are
+   credited identically. The old right-aligned .exercitium-achievement-attribution
+   block was removed rather than left dead. */
 
 /* Rare-companion card — the weekly 69-set award. Given a distinct treatment
    so the user clocks it immediately as "this is the big one": a RARE tag in

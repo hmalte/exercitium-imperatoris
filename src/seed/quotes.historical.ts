@@ -62,14 +62,6 @@ export const HISTORICAL_ASCENDANT: SourcedQuote[] = [
     text: "He will win who knows when to fight and when not to fight.",
     source: "Sun Tzu",
   },
-  {
-    text: "The supreme art of war is to subdue the enemy without fighting.",
-    source: "Sun Tzu",
-  },
-  {
-    text: "Let your plans be dark and impenetrable as night, and when you move, fall like a thunderbolt.",
-    source: "Sun Tzu",
-  },
 
   // Seneca, Letters to Lucilius.
   {
@@ -94,10 +86,6 @@ export const HISTORICAL_ASCENDANT: SourcedQuote[] = [
   },
   {
     text: "Dig within. Within is the wellspring of Good.",
-    source: "Marcus Aurelius",
-  },
-  {
-    text: "The best revenge is to be unlike him who performed the injury.",
     source: "Marcus Aurelius",
   },
 
@@ -157,7 +145,6 @@ export const HISTORICAL_ASCENDANT: SourcedQuote[] = [
   { text: "Fortune favours the bold.", source: "Virgil" },
   { text: "They can because they think they can.", source: "Virgil" },
   { text: "Character is destiny.", source: "Heraclitus" },
-  { text: "War is the father of all things.", source: "Heraclitus" },
   { text: "Courage is knowing what not to fear.", source: "Plato" },
   {
     text: "The beginning is the most important part of the work.",
@@ -208,7 +195,6 @@ export const HISTORICAL_ASCENDANT: SourcedQuote[] = [
 // The moralists are better at this than the generals, so the balance here
 // tilts to Franklin, La Rochefoucauld and Montaigne.
 export const HISTORICAL_LAPSED: SourcedQuote[] = [
-  { text: "They make a desert and call it peace.", source: "Tacitus" },
   {
     text: "The strong do what they can and the weak suffer what they must.",
     source: "Thucydides",
@@ -222,13 +208,8 @@ export const HISTORICAL_LAPSED: SourcedQuote[] = [
     text: "It is not that we have a short time to live, but that we waste much of it.",
     source: "Seneca",
   },
-  { text: "The greatest remedy for anger is delay.", source: "Seneca" },
 
   // Montaigne, Essays.
-  {
-    text: "Nothing is so firmly believed as that which we least know.",
-    source: "Montaigne",
-  },
   {
     text: "He who fears he shall suffer, already suffers what he fears.",
     source: "Montaigne",
@@ -241,19 +222,7 @@ export const HISTORICAL_LAPSED: SourcedQuote[] = [
     source: "La Rochefoucauld",
   },
   {
-    text: "Hypocrisy is the homage vice pays to virtue.",
-    source: "La Rochefoucauld",
-  },
-  {
-    text: "Everyone complains of his memory, and no one complains of his judgment.",
-    source: "La Rochefoucauld",
-  },
-  {
     text: "We promise according to our hopes, and perform according to our fears.",
-    source: "La Rochefoucauld",
-  },
-  {
-    text: "Few things are needed to make a wise man happy; nothing satisfies a fool.",
     source: "La Rochefoucauld",
   },
 
@@ -312,14 +281,6 @@ export const HISTORICAL_LAPSED: SourcedQuote[] = [
   },
   {
     text: "The fear of death is more to be dreaded than death itself.",
-    source: "Publilius Syrus",
-  },
-  {
-    text: "He who does not prevent a crime when he can, encourages it.",
-    source: "Publilius Syrus",
-  },
-  {
-    text: "Everything is worth what its purchaser will pay for it.",
     source: "Publilius Syrus",
   },
 

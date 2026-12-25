@@ -25,6 +25,7 @@ import {
   HISTORICAL_LAPSED,
 } from "../seed/quotes.historical";
 import { quoteText, quoteSource, isQuote } from "./quotes";
+import { SANCTUM_QUOTES } from "./sanctumQuotes";
 import { SEED_BASE_FILES } from "../seed/bases";
 import { MUSCLE_TO_GROUP } from "./landmarks";
 
@@ -131,6 +132,46 @@ describe("seedVault — first run", () => {
     expect(quoteSource("a bare line")).toBeNull();
     expect(quoteText({ text: "a line", source: "Seneca" })).toBe("a line");
     expect(quoteSource({ text: "a line", source: "Seneca" })).toBe("Seneca");
+  });
+
+  // Two near-duplicate pairs shipped before this test existed — "Victory needs
+  // no explanation, defeat allows none." against the same line with a
+  // semicolon, and "Pain is an illusion of the senses, despair an illusion of
+  // the mind." which had landed in BOTH Altar pools with one "is" differing.
+  // Exact-match dedupe cannot see those, so compare on normalised text.
+  it("never repeats a quote across any pool, ignoring punctuation", () => {
+    const normalise = (t: string) =>
+      t
+        .toLowerCase()
+        .replace(/\u2019/g, "'")
+        .replace(/\u2026/g, "")
+        .replace(/\u2014/g, " ")
+        .replace(/[^a-z0-9 ]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const pools: Record<string, string[]> = {
+      pro_emperor: SEED_PRO_EMPEROR_QUOTES,
+      disavowal: SEED_DISAVOWAL_QUOTES,
+      historical_ascendant: HISTORICAL_ASCENDANT.map((q) => q.text),
+      historical_lapsed: HISTORICAL_LAPSED.map((q) => q.text),
+      sanctum: SANCTUM_QUOTES,
+    };
+    for (const [trigger, pool] of Object.entries(SEED_COMPANION_QUOTES)) {
+      pools[`companion:${trigger}`] = pool.map((q) => q.text);
+    }
+
+    const seen = new Map<string, string>();
+    const clashes: string[] = [];
+    for (const [name, texts] of Object.entries(pools)) {
+      for (const t of texts) {
+        const key = normalise(t);
+        const prior = seen.get(key);
+        if (prior) clashes.push(`${prior} <-> ${name}: ${t}`);
+        else seen.set(key, name);
+      }
+    }
+    expect(clashes).toEqual([]);
   });
 
   it("seeds a usable pool for every companion trigger", () => {

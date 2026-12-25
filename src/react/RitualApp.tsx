@@ -1539,12 +1539,16 @@ function AchievementCard({ achievement }: { achievement: Achievement }) {
       {tag && <div className="exercitium-achievement-rare-tag">{tag}</div>}
       <div className="exercitium-achievement-title">{achievement.title}</div>
       <div className="exercitium-achievement-detail">{achievement.detail}</div>
+      {/* Same attribution treatment as the Altar's historical quotes: the
+          speaker goes inside the blockquote as a <cite>, so a companion line
+          and a Seneca line are credited the same way rather than one getting
+          a right-aligned div and the other a centred cite. */}
       <blockquote className="exercitium-achievement-quote">
         {achievement.quote.text}
+        <cite className="exercitium-altar-quote-source">
+          {achievement.quote.character}
+        </cite>
       </blockquote>
-      <div className="exercitium-achievement-attribution">
-        — {achievement.quote.character}
-      </div>
     </div>
   );
 }
