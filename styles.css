@@ -414,6 +414,26 @@ body.exercitium-active .workspace-leaf.mod-active .workspace-leaf-content {
   color: var(--ex-on-surface);
 }
 
+/* Attribution for the historical quotes. Upright against the italic quote
+   body so the name reads as a label rather than part of the line, and
+   gold-dimmed so it never competes with the quote itself. Rendered only when
+   the quote has a speaker; the in-universe Imperial and Darkest Dungeon lines
+   have none and get no empty line reserved for them. */
+.exercitium-altar-quote-source {
+  display: block;
+  margin-top: 0.9rem;
+  font-style: normal;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ex-gold);
+  opacity: 0.75;
+}
+
+.exercitium-altar-quote-source::before {
+  content: "\2014\00a0"; /* em dash + nbsp */
+}
+
 .exercitium-altar-quote::before,
 .exercitium-altar-quote::after {
   content: "";

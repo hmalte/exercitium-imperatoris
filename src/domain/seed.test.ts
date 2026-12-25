@@ -20,6 +20,11 @@ import {
   SEED_PRO_EMPEROR_QUOTES,
   SEED_DISAVOWAL_QUOTES,
 } from "../seed/quotes";
+import {
+  HISTORICAL_ASCENDANT,
+  HISTORICAL_LAPSED,
+} from "../seed/quotes.historical";
+import { quoteText, quoteSource, isQuote } from "./quotes";
 import { SEED_BASE_FILES } from "../seed/bases";
 import { MUSCLE_TO_GROUP } from "./landmarks";
 
@@ -41,12 +46,16 @@ describe("seedVault — first run", () => {
     const loaded = await loadAllExercises(adapter);
     expect(loaded).toHaveLength(SEED_EXERCISES.length);
 
-    expect(await loadQuotes(adapter, "pro_emperor")).toEqual(
-      SEED_PRO_EMPEROR_QUOTES,
-    );
-    expect(await loadQuotes(adapter, "disavowal")).toEqual(
-      SEED_DISAVOWAL_QUOTES,
-    );
+    // Each Altar file holds the unattributed in-universe lines followed by
+    // the attributed historical ones, in that order.
+    expect(await loadQuotes(adapter, "pro_emperor")).toEqual([
+      ...SEED_PRO_EMPEROR_QUOTES,
+      ...HISTORICAL_ASCENDANT,
+    ]);
+    expect(await loadQuotes(adapter, "disavowal")).toEqual([
+      ...SEED_DISAVOWAL_QUOTES,
+      ...HISTORICAL_LAPSED,
+    ]);
 
     // Landmarks file was written with the in-code defaults.
     expect(await loadVolumeLandmarks(adapter)).toEqual(DEFAULT_LANDMARKS);
@@ -81,6 +90,47 @@ describe("seedVault — first run", () => {
       expect(q).toBe(q.trim());
       expect(q.length).toBeLessThanOrEqual(100);
     }
+  });
+
+  it("attributes every historical quote to a person, and only those", () => {
+    const hist = [...HISTORICAL_ASCENDANT, ...HISTORICAL_LAPSED];
+    for (const q of hist) {
+      // Attribution is the whole point of this pool: a line without a
+      // speaker belongs in the unattributed Imperial pool instead.
+      expect(q.source.length, q.text).toBeGreaterThan(0);
+      expect(q.source).toBe(q.source.trim());
+      // Not a book, not a genre label. Those were stripped on purpose.
+      expect(q.source, q.text).not.toMatch(
+        /proverb|maxim|adage|unknown|anonymous|chapter|book|act \d/i,
+      );
+      expect(q.text.length, q.text).toBeLessThanOrEqual(100);
+      expect(q.text).toBe(q.text.trim());
+    }
+
+    // No line appears twice, and none collides with the unattributed pools —
+    // the same sentence shown once bare and once credited reads as a bug.
+    const texts = hist.map((q) => q.text);
+    expect(new Set(texts).size).toBe(texts.length);
+    const inUniverse = new Set([
+      ...SEED_PRO_EMPEROR_QUOTES,
+      ...SEED_DISAVOWAL_QUOTES,
+    ]);
+    expect(texts.filter((t) => inUniverse.has(t))).toEqual([]);
+  });
+
+  it("reads both quote shapes and ignores malformed entries", () => {
+    expect(isQuote("a bare line")).toBe(true);
+    expect(isQuote({ text: "a line", source: "Seneca" })).toBe(true);
+    // A {text} with no source would render an empty attribution; a number or
+    // null would render as garbage. Both are dropped at load.
+    expect(isQuote({ text: "no speaker" })).toBe(false);
+    expect(isQuote(null)).toBe(false);
+    expect(isQuote(42)).toBe(false);
+
+    expect(quoteText("a bare line")).toBe("a bare line");
+    expect(quoteSource("a bare line")).toBeNull();
+    expect(quoteText({ text: "a line", source: "Seneca" })).toBe("a line");
+    expect(quoteSource({ text: "a line", source: "Seneca" })).toBe("Seneca");
   });
 
   it("seeds a usable pool for every companion trigger", () => {

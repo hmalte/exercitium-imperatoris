@@ -32,6 +32,7 @@ import {
   saveSession,
 } from "../domain/vault";
 import { detectAchievements, type Achievement } from "../domain/achievements";
+import { type Quote, quoteText, quoteSource } from "../domain/quotes";
 import type { CompanionQuotes } from "../seed/companionQuotes";
 import type {
   CardioType,
@@ -211,8 +212,8 @@ export function RitualApp({
   // Quote pools loaded from the vault. Pro-emperor quotes are used as
   // reward text when the user confirms cardio; disavowal quotes sting the
   // user who skipped it. Loaded alongside sessions/exercises on mount.
-  const [proEmperorQuotes, setProEmperorQuotes] = useState<string[]>([]);
-  const [disavowalQuotes, setDisavowalQuotes] = useState<string[]>([]);
+  const [proEmperorQuotes, setProEmperorQuotes] = useState<Quote[]>([]);
+  const [disavowalQuotes, setDisavowalQuotes] = useState<Quote[]>([]);
   // Companion-retinue quotes keyed by achievement kind. Loaded once on
   // mount; the achievement detector reads from this pool at save time so a
   // Ritual that's been open for an hour still gets the same characters.
@@ -240,6 +241,8 @@ export function RitualApp({
   // The quote chosen for the cardio_quote step — picked at the moment the
   // user confirms/skips cardio so refreshing the step doesn't re-roll it.
   const [cardioQuote, setCardioQuote] = useState<string>("");
+  // Speaker for the quote above, or "" when it has none.
+  const [cardioQuoteSource, setCardioQuoteSource] = useState<string>("");
   // Sauna / steam taken after the lifting, or null if skipped.
   const [cleanseType, setCleanseType] = useState<CleanseType | null>(null);
   const [workingExercises, setWorkingExercises] = useState<WorkingExercise[]>([]);
@@ -419,6 +422,7 @@ export function RitualApp({
     setCardioMinutes(pendingDraft.cardioMinutes);
     setCardioType(pendingDraft.cardioType);
     setCardioQuote(pendingDraft.cardioQuote);
+    setCardioQuoteSource(pendingDraft.cardioQuoteSource);
     setCleanseType(pendingDraft.cleanseType);
     setCardioNotes(pendingDraft.cardioNotes);
     setWorkingExercises(
@@ -485,6 +489,7 @@ export function RitualApp({
       cardioMinutes,
       cardioType,
       cardioQuote,
+      cardioQuoteSource,
       cleanseType,
       cardioNotes,
       workingExercises,
@@ -497,6 +502,7 @@ export function RitualApp({
     cardioMinutes,
     cardioType,
     cardioQuote,
+    cardioQuoteSource,
     cardioNotes,
     workingExercises,
   ]);
@@ -584,7 +590,7 @@ export function RitualApp({
   // Pick a random quote from a pool, with a graceful fallback in case
   // quotes haven't been seeded yet. Kept inline rather than as a helper so
   // the no-quotes branch is visible where it matters.
-  const pickQuote = (pool: string[], fallback: string) => {
+  const pickQuote = (pool: Quote[], fallback: string): Quote => {
     if (pool.length === 0) return fallback;
     return pool[Math.floor(Math.random() * pool.length)];
   };
@@ -595,11 +601,12 @@ export function RitualApp({
   // already written for it.
   const submitCleanse = (type: CleanseType | null) => {
     setCleanseType(type);
-    setCardioQuote(
+    const picked =
       type !== null
         ? pickQuote(proEmperorQuotes, "In nomine Imperatoris.")
-        : pickQuote(disavowalQuotes, "The Emperor turns His gaze from you."),
-    );
+        : pickQuote(disavowalQuotes, "The Emperor turns His gaze from you.");
+    setCardioQuote(quoteText(picked));
+    setCardioQuoteSource(quoteSource(picked) ?? "");
     goTo("cleanse_quote");
   };
 
@@ -889,6 +896,7 @@ export function RitualApp({
     return withBack(
       <CardioQuoteStep
         quote={cardioQuote}
+        quoteSource={cardioQuoteSource}
         skipped={cleanseType === null}
         onContinue={() => goTo("weigh")}
       />,
@@ -1367,17 +1375,25 @@ const CARDIO_LABELS: Record<CardioType, string> = {
 // chosen at the moment the user committed to/skipped the cardio step.
 function CardioQuoteStep({
   quote,
+  quoteSource,
   skipped,
   onContinue,
 }: {
   quote: string;
+  /** Speaker, or "" for the unattributed in-universe lines. */
+  quoteSource: string;
   skipped: boolean;
   onContinue: () => void;
 }) {
   return (
     <div className="exercitium-ritual">
       <h2>{skipped ? "The Emperor takes note." : "The Emperor smiles."}</h2>
-      <blockquote className="exercitium-altar-quote">{quote}</blockquote>
+      <blockquote className="exercitium-altar-quote">
+        {quote}
+        {quoteSource && (
+          <cite className="exercitium-altar-quote-source">{quoteSource}</cite>
+        )}
+      </blockquote>
       <button className="exercitium-btn" onClick={onContinue}>
         Continue
       </button>

@@ -28,6 +28,10 @@ import {
   SEED_PRO_EMPEROR_QUOTES,
   SEED_DISAVOWAL_QUOTES,
 } from "../seed/quotes";
+import {
+  HISTORICAL_ASCENDANT,
+  HISTORICAL_LAPSED,
+} from "../seed/quotes.historical";
 import { SEED_COMPANION_QUOTES } from "../seed/companionQuotes";
 import { SEED_BASE_FILES } from "../seed/bases";
 
@@ -96,14 +100,22 @@ export async function seedVault(
   if (await adapter.exists(proPath)) {
     report.quotesSkipped++;
   } else {
-    await saveQuotes(adapter, "pro_emperor", SEED_PRO_EMPEROR_QUOTES);
+    // Imperial and Darkest Dungeon lines are bare strings; the historical
+    // ones carry a speaker. Both shapes live in the same file.
+    await saveQuotes(adapter, "pro_emperor", [
+      ...SEED_PRO_EMPEROR_QUOTES,
+      ...HISTORICAL_ASCENDANT,
+    ]);
     report.quotesCreated++;
   }
   const disPath = `${DIRS.quotes}/disavowal.json`;
   if (await adapter.exists(disPath)) {
     report.quotesSkipped++;
   } else {
-    await saveQuotes(adapter, "disavowal", SEED_DISAVOWAL_QUOTES);
+    await saveQuotes(adapter, "disavowal", [
+      ...SEED_DISAVOWAL_QUOTES,
+      ...HISTORICAL_LAPSED,
+    ]);
     report.quotesCreated++;
   }
   // Companion-quote pool for achievement cards. Uses its own writer because

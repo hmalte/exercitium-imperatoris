@@ -53,6 +53,11 @@ export type RitualDraft = {
   cardioMinutes: number | null;
   cardioType: CardioType | null;
   cardioQuote: string;
+  /** Speaker for `cardioQuote`, or "" for the unattributed in-universe lines.
+   *  Stored separately rather than making cardioQuote a {text, source} object,
+   *  because that would change the persisted shape and strand any draft a user
+   *  already has open mid-workout. */
+  cardioQuoteSource: string;
   /** Sauna / steam chosen on the cleanse step, or null if skipped. */
   cleanseType: CleanseType | null;
   cardioNotes: string;
@@ -87,11 +92,13 @@ export function loadRitualDraft(today: ISODate): RitualDraft | null {
     const parsed = JSON.parse(raw) as RitualDraft;
     if (parsed.version !== 2) return null;
     if (parsed.date !== today) return null;
-    // A draft saved before the effort flag existed has sets without it.
+    // A draft saved before the effort flag existed has sets without it, and
+    // one saved before quotes carried a speaker has no cardioQuoteSource.
     // Normalise rather than bump the schema version: discarding a
     // half-logged workout over an optional tag would be a poor trade.
     return {
       ...parsed,
+      cardioQuoteSource: parsed.cardioQuoteSource ?? "",
       workingExercises: parsed.workingExercises.map((w) => ({
         ...w,
         sets: w.sets.map((set) => ({ ...set, highEffort: set.highEffort ?? false })),

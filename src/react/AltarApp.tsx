@@ -12,6 +12,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { VaultAdapter } from "../domain/vault";
+import { type Quote, quoteText, quoteSource } from "../domain/quotes";
 import {
   endActiveLoA,
   loadAllLoAs,
@@ -93,8 +94,8 @@ const OFFERING_MINUTES = 30;
 type LoadedState = {
   sessions: SessionFile[];
   loas: LoAFile[];
-  proEmperorQuotes: string[];
-  disavowalQuotes: string[];
+  proEmperorQuotes: Quote[];
+  disavowalQuotes: Quote[];
 };
 
 // ---------------------------------------------------------------------------
@@ -476,9 +477,18 @@ export function AltarApp({
         />
       </div>
 
-      {/* Quote */}
+      {/* Quote. The historical lines carry a speaker and get an attribution
+          line; the in-universe Imperial and Darkest Dungeon lines have no
+          speaker and get none. */}
       {quote && (
-        <blockquote className="exercitium-altar-quote">"{quote}"</blockquote>
+        <blockquote className="exercitium-altar-quote">
+          "{quoteText(quote)}"
+          {quoteSource(quote) && (
+            <cite className="exercitium-altar-quote-source">
+              {quoteSource(quote)}
+            </cite>
+          )}
+        </blockquote>
       )}
 
       {/* Three entry points. Lifting is the point, so the Ritual keeps the

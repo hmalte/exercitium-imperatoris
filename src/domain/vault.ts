@@ -32,6 +32,7 @@ import {
   type MuscleGroup,
 } from "./landmarks";
 import { addDays, type ISODate } from "./timeLogic";
+import { type Quote, isQuote } from "./quotes";
 
 // -----------------------------------------------------------------------------
 // Directory constants
@@ -205,13 +206,15 @@ export async function endActiveLoA(
 export async function loadQuotes(
   adapter: VaultAdapter,
   kind: "pro_emperor" | "disavowal",
-): Promise<string[]> {
+): Promise<Quote[]> {
   const path = `${DIRS.quotes}/${kind}.json`;
   if (!(await adapter.exists(path))) return [];
   const raw = await adapter.readFile(path);
   try {
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((q) => typeof q === "string") : [];
+    // Both shapes are valid in these files: a bare string for the
+    // unattributed in-universe lines, {text, source} for the historical ones.
+    return Array.isArray(parsed) ? parsed.filter(isQuote) : [];
   } catch {
     // Malformed JSON — surface an empty list rather than crashing the plugin.
     // The user can fix the file; we don't lose any sessions over a typo.
@@ -222,7 +225,7 @@ export async function loadQuotes(
 export async function saveQuotes(
   adapter: VaultAdapter,
   kind: "pro_emperor" | "disavowal",
-  quotes: string[],
+  quotes: Quote[],
 ): Promise<void> {
   await adapter.ensureFolder(DIRS.quotes);
   const path = `${DIRS.quotes}/${kind}.json`;

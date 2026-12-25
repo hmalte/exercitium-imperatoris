@@ -50,6 +50,7 @@ function sampleDraft(date: string): RitualDraft {
     cardioType: null,
     cleanseType: null,
     cardioQuote: "",
+    cardioQuoteSource: "",
     cardioNotes: "",
     workingExercises: [
       {
